@@ -31,12 +31,34 @@
     "name": "[sig-insights][Feature:Gathering] periodic gathering configuration does not create a periodic DataGather when gatherers mode is None",
     "labels": {},
     "resources": {
-      "isolation": {}
+      "isolation": {
+        "conflict": [
+          "insights-datagather-cr"
+        ]
+      }
     },
     "source": "openshift:payload:insights-operator",
     "codeLocations": [
-      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:27",
-      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:28"
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:106",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:107"
+    ],
+    "lifecycle": "blocking",
+    "environmentSelector": {}
+  },
+  {
+    "name": "[sig-insights][Feature:Gathering] periodic gathering configuration produces a non-empty archive when gatherers.mode is All",
+    "labels": {},
+    "resources": {
+      "isolation": {
+        "conflict": [
+          "insights-datagather-cr"
+        ]
+      }
+    },
+    "source": "openshift:payload:insights-operator",
+    "codeLocations": [
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:106",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:127"
     ],
     "lifecycle": "blocking",
     "environmentSelector": {}
@@ -45,12 +67,34 @@
     "name": "[sig-insights][Feature:Gathering] periodic gathering configuration omits a disabled gatherer's data from the periodic gathering archive",
     "labels": {},
     "resources": {
-      "isolation": {}
+      "isolation": {
+        "conflict": [
+          "insights-datagather-cr"
+        ]
+      }
     },
     "source": "openshift:payload:insights-operator",
     "codeLocations": [
-      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:27",
-      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:47"
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:106",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:127"
+    ],
+    "lifecycle": "blocking",
+    "environmentSelector": {}
+  },
+  {
+    "name": "[sig-insights][Feature:Gathering] periodic gathering configuration obfuscates the API server hostname and cluster base domain in the periodic gathering archive when ObfuscateNetworking is set",
+    "labels": {},
+    "resources": {
+      "isolation": {
+        "conflict": [
+          "insights-datagather-cr"
+        ]
+      }
+    },
+    "source": "openshift:payload:insights-operator",
+    "codeLocations": [
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:106",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:127"
     ],
     "lifecycle": "blocking",
     "environmentSelector": {}
