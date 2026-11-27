@@ -93,7 +93,10 @@ func ConsistentlyNoPeriodicDataGather(
 	ctx context.Context, insightsClient insightsclientset.Interface, since time.Time, duration time.Duration,
 ) error {
 	pollErr := wait.PollUntilContextTimeout(ctx, 5*time.Second, duration, true, func(ctx context.Context) (bool, error) {
-		names, err := ListPeriodicDataGathersCreatedAfter(ctx, insightsClient, since)
+		callCtx, cancel := apiCallCtx(ctx)
+		defer cancel()
+
+		names, err := ListPeriodicDataGathersCreatedAfter(callCtx, insightsClient, since)
 		if err != nil {
 			return false, err
 		}
@@ -118,7 +121,10 @@ func WaitForNewPeriodicDataGather(
 	var found *insightsv1.DataGather
 
 	pollErr := wait.PollUntilContextTimeout(ctx, 5*time.Second, timeout, true, func(ctx context.Context) (bool, error) {
-		names, err := ListPeriodicDataGathersCreatedAfter(ctx, insightsClient, since)
+		callCtx, cancel := apiCallCtx(ctx)
+		defer cancel()
+
+		names, err := ListPeriodicDataGathersCreatedAfter(callCtx, insightsClient, since)
 		if err != nil {
 			return false, err
 		}
@@ -129,7 +135,7 @@ func WaitForNewPeriodicDataGather(
 			return false, fmt.Errorf("expected exactly one new periodic DataGather, but found: %v", names)
 		}
 
-		dg, err := insightsClient.InsightsV1().DataGathers().Get(ctx, names[0], metav1.GetOptions{})
+		dg, err := insightsClient.InsightsV1().DataGathers().Get(callCtx, names[0], metav1.GetOptions{})
 		if err != nil {
 			return false, err
 		}

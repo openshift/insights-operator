@@ -7,6 +7,7 @@ import (
 	configv1 "github.com/openshift/api/config/v1"
 	configclientset "github.com/openshift/client-go/config/clientset/versioned"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/retry"
 )
 
 // InsightsDataGatherName is the name of the singleton cluster-scoped
@@ -38,67 +39,75 @@ func UpdateInsightsDataGather(
 // SetGatherersMode fetches the singleton InsightsDataGather CR, sets its
 // gatherConfig.gatherers.mode to the given mode, clears any Custom
 // configuration (which is only valid alongside GatheringModeCustom), and
-// updates the CR. It returns the pre-update CR so callers can restore it,
-// e.g. via g.DeferCleanup(RestoreInsightsDataGather, original).
+// updates the CR, retrying on update conflicts.
+//
+// It returns the CR as it was before the first attempt so callers can restore
+// it, e.g. via g.DeferCleanup(RestoreInsightsDataGather, clients.Config, original).
+// original is returned even when err is non-nil: an Update can succeed
+// on the server and still return an error, so callers must register the
+// restore cleanup before failing on err, or the cluster is left modified for
+// the rest of the run.
 func SetGatherersMode(
 	ctx context.Context, configClient configclientset.Interface, mode configv1.GatheringMode,
 ) (original *configv1.InsightsDataGather, err error) {
-	current, err := GetInsightsDataGather(ctx, configClient)
-	if err != nil {
-		return nil, err
-	}
-	original = current.DeepCopy()
+	first := true
+	retryErr := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		current, err := GetInsightsDataGather(ctx, configClient)
+		if err != nil {
+			return err
+		}
+		if first {
+			original = current.DeepCopy()
+			first = false
+		}
 
-	current.Spec.GatherConfig.Gatherers = configv1.Gatherers{Mode: mode}
-	if _, err := UpdateInsightsDataGather(ctx, configClient, current); err != nil {
-		return nil, err
-	}
+		current.Spec.GatherConfig.Gatherers = configv1.Gatherers{Mode: mode}
+		_, err = UpdateInsightsDataGather(ctx, configClient, current)
+		return err
+	})
 
-	return original, nil
+	// Deliberately return original alongside the error: the update may have
+	// been applied server-side even though it reported a failure.
+	return original, retryErr
 }
 
 // RestoreInsightsDataGather restores the InsightsDataGather CR's spec to the
-// state captured in original, re-fetching the current resourceVersion first
-// so the update is not rejected as a conflict.
+// state captured in original, retrying on update conflicts by re-fetching the
+// current resourceVersion each attempt.
+//
+// A nil original is a no-op: the helpers that capture it return nil only when
+// they failed before changing anything, so there is nothing to restore.
 func RestoreInsightsDataGather(
 	ctx context.Context, configClient configclientset.Interface, original *configv1.InsightsDataGather,
 ) error {
-	current, err := GetInsightsDataGather(ctx, configClient)
-	if err != nil {
-		return err
+	if original == nil {
+		return nil
 	}
 
-	current.Spec = original.Spec
-	_, err = UpdateInsightsDataGather(ctx, configClient, current)
-	return err
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		current, err := GetInsightsDataGather(ctx, configClient)
+		if err != nil {
+			return err
+		}
+
+		current.Spec = original.Spec
+		_, err = UpdateInsightsDataGather(ctx, configClient, current)
+		return err
+	})
 }
 
-// DisableGathererWithPVCStorage fetches the singleton InsightsDataGather CR,
-// configures it to disable the named gatherer (in "{gatherer}/{function}"
-// format, e.g. "clusterconfig/version") while leaving every other gatherer
-// enabled, points gatherConfig.storage at the given PVC (which must already
-// exist in InsightsNamespace) so the resulting periodic gathering Job's
-// archive can be read back afterwards, and updates the CR. It returns the
-// pre-update CR so callers can restore it, e.g. via
-// g.DeferCleanup(RestoreInsightsDataGather, original).
-func DisableGathererWithPVCStorage(
-	ctx context.Context, configClient configclientset.Interface, gathererName, pvcName string,
+// ApplyGatherConfigWithPVCStorage fetches the singleton InsightsDataGather CR,
+// replaces its spec.gatherConfig wholesale with gatherConfig, and updates the
+// CR, retrying on update conflicts.
+//
+// It returns the CR as it was before the first attempt so callers can restore
+// it, e.g. via g.DeferCleanup(RestoreInsightsDataGather, clients.Config, original).
+// As with SetGatherersMode, original is returned even when err is non-nil, so
+// callers must register the restore cleanup before failing on err.
+func ApplyGatherConfigWithPVCStorage(
+	ctx context.Context, configClient configclientset.Interface, gatherConfig configv1.GatherConfig, pvcName string,
 ) (original *configv1.InsightsDataGather, err error) {
-	current, err := GetInsightsDataGather(ctx, configClient)
-	if err != nil {
-		return nil, err
-	}
-	original = current.DeepCopy()
-
-	current.Spec.GatherConfig.Gatherers = configv1.Gatherers{
-		Mode: configv1.GatheringModeCustom,
-		Custom: configv1.Custom{
-			Configs: []configv1.GathererConfig{
-				{Name: gathererName, State: configv1.GathererStateDisabled},
-			},
-		},
-	}
-	current.Spec.GatherConfig.Storage = configv1.Storage{
+	gatherConfig.Storage = configv1.Storage{
 		Type: configv1.StorageTypePersistentVolume,
 		PersistentVolume: configv1.PersistentVolumeConfig{
 			Claim:     configv1.PersistentVolumeClaimReference{Name: pvcName},
@@ -106,9 +115,22 @@ func DisableGathererWithPVCStorage(
 		},
 	}
 
-	if _, err := UpdateInsightsDataGather(ctx, configClient, current); err != nil {
-		return nil, err
-	}
+	first := true
+	retryErr := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		current, err := GetInsightsDataGather(ctx, configClient)
+		if err != nil {
+			return err
+		}
+		if first {
+			original = current.DeepCopy()
+			first = false
+		}
 
-	return original, nil
+		current.Spec.GatherConfig = gatherConfig
+		_, err = UpdateInsightsDataGather(ctx, configClient, current)
+		return err
+	})
+
+	// Deliberately return original alongside the error: see SetGatherersMode.
+	return original, retryErr
 }
