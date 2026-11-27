@@ -26,5 +26,33 @@
     ],
     "lifecycle": "blocking",
     "environmentSelector": {}
+  },
+  {
+    "name": "[sig-insights][Feature:Gathering] periodic gathering configuration does not create a periodic DataGather when gatherers mode is None",
+    "labels": {},
+    "resources": {
+      "isolation": {}
+    },
+    "source": "openshift:payload:insights-operator",
+    "codeLocations": [
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:27",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:28"
+    ],
+    "lifecycle": "blocking",
+    "environmentSelector": {}
+  },
+  {
+    "name": "[sig-insights][Feature:Gathering] periodic gathering configuration omits a disabled gatherer's data from the periodic gathering archive",
+    "labels": {},
+    "resources": {
+      "isolation": {}
+    },
+    "source": "openshift:payload:insights-operator",
+    "codeLocations": [
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:27",
+      "github.com/openshift/insights-operator/tests-extension/test/gathering/periodic_config.go:47"
+    ],
+    "lifecycle": "blocking",
+    "environmentSelector": {}
   }
 ]
