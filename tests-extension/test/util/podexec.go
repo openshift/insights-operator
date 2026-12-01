@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/remotecommand"
+	"k8s.io/utils/ptr"
 )
 
 // archiveReaderImage is used for the short-lived helper pod that reads the
@@ -28,6 +29,13 @@ const archiveReaderContainerName = "archive-reader"
 // mounts the named PVC read-only at mountPath, so the test can exec into it
 // to read the recorded archive.
 //
+// It first creates a ServiceAccount named name to run the pod as, since the
+// openshift monitor tests flag pods running as the namespace's "default"
+// service account. The SA carries no RBAC bindings: the pod itself never
+// calls the Kubernetes API (the test's own client does the exec from
+// outside), so the SA only exists to give the pod an identity.
+// DeleteArchiveReaderPod cleans up both the pod and this SA.
+//
 // gatheringJob must be the Job returned by WaitForGatheringJobTerminal for
 // the DataGather that owns pvcName. The PVC is ReadWriteOnce, and the
 // gathering pod holds it mounted until that Job finishes (Complete or
@@ -35,6 +43,11 @@ const archiveReaderContainerName = "archive-reader"
 // before the gathering pod has released the volume. Whether the archive
 // itself exists is not this function's concern -- callers should have
 // already asserted that via the DataGather's DataRecorded condition.
+//
+// The pod's SecurityContext is set to the restricted-v2 baseline (non-root,
+// no privilege escalation, all capabilities dropped, default seccomp) so it
+// validates against the restricted-v2 SCC rather than anyuid, and carries
+// the matching openshift.io/required-scc annotation.
 func CreateArchiveReaderPod(
 	ctx context.Context, kubeClient kubernetes.Interface, cfg *rest.Config, gatheringJob *batchv1.Job,
 	name, pvcName, mountPath string, readyTimeout time.Duration,
@@ -45,18 +58,45 @@ func CreateArchiveReaderPod(
 		)
 	}
 
-	pod := &corev1.Pod{
+	sa := &corev1.ServiceAccount{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: InsightsNamespace,
 		},
+	}
+	if _, err := kubeClient.CoreV1().ServiceAccounts(InsightsNamespace).Create(ctx, sa, metav1.CreateOptions{}); err != nil {
+		return nil, fmt.Errorf("failed to create archive reader service account %s/%s: %w", InsightsNamespace, name, err)
+	}
+
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name,
+			Namespace: InsightsNamespace,
+			Annotations: map[string]string{
+				"openshift.io/required-scc": "restricted-v2",
+			},
+		},
 		Spec: corev1.PodSpec{
-			RestartPolicy: corev1.RestartPolicyNever,
+			RestartPolicy:      corev1.RestartPolicyNever,
+			ServiceAccountName: name,
+			SecurityContext: &corev1.PodSecurityContext{
+				RunAsNonRoot: ptr.To(true),
+				SeccompProfile: &corev1.SeccompProfile{
+					Type: corev1.SeccompProfileTypeRuntimeDefault,
+				},
+			},
 			Containers: []corev1.Container{
 				{
-					Name:    archiveReaderContainerName,
-					Image:   archiveReaderImage,
-					Command: []string{"sh", "-c", "sleep 3600"},
+					Name:                     archiveReaderContainerName,
+					Image:                    archiveReaderImage,
+					Command:                  []string{"sh", "-c", "sleep 3600"},
+					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+					SecurityContext: &corev1.SecurityContext{
+						AllowPrivilegeEscalation: ptr.To(false),
+						Capabilities: &corev1.Capabilities{
+							Drop: []corev1.Capability{"ALL"},
+						},
+					},
 					VolumeMounts: []corev1.VolumeMount{
 						{Name: "archive", MountPath: mountPath, ReadOnly: true},
 					},
@@ -131,13 +171,19 @@ func jobTerminal(job *batchv1.Job) bool {
 	return false
 }
 
-// DeleteArchiveReaderPod deletes the named helper pod, ignoring a not-found
-// error.
+// DeleteArchiveReaderPod deletes the named helper pod and the ServiceAccount
+// CreateArchiveReaderPod created for it, ignoring not-found errors.
 func DeleteArchiveReaderPod(ctx context.Context, kubeClient kubernetes.Interface, name string) error {
 	err := kubeClient.CoreV1().Pods(InsightsNamespace).Delete(ctx, name, metav1.DeleteOptions{})
 	if err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("failed to delete archive reader pod %s/%s: %w", InsightsNamespace, name, err)
 	}
+
+	err = kubeClient.CoreV1().ServiceAccounts(InsightsNamespace).Delete(ctx, name, metav1.DeleteOptions{})
+	if err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("failed to delete archive reader service account %s/%s: %w", InsightsNamespace, name, err)
+	}
+
 	return nil
 }
 
