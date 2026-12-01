@@ -105,11 +105,15 @@ precommit: ## Executes the pre-commit hook (check the stashed changes)
 	./.githooks/pre-commit
 
 .PHONY: lint
-lint: $(GOLANGCI_LINT) ## Executes the linting tool (vet, sec, and others)
+lint: $(GOLANGCI_LINT) verify-tests-extension ## Executes the linting tool (vet, sec, and others)
 	$(GOLANGCI_LINT) run --timeout 1h
 
 $(GOLANGCI_LINT):
 	./.openshiftci/install-golangci-lint.sh
+
+.PHONY: verify-tests-extension
+verify-tests-extension: ## Runs tidy/vendor drift, vet, gofmt and metadata checks for the tests-extension module
+	$(MAKE) -C tests-extension verify
 
 ## --------------------------------------
 ## Build/Run
