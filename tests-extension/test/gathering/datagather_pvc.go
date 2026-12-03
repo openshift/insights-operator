@@ -63,14 +63,13 @@ var _ = g.Describe("[sig-insights][Feature:Gathering] on-demand DataGather with 
 		_, err = testutil.WaitForPVCBound(ctx, clients.Kube, pvcName, 5*time.Minute)
 		o.Expect(err).NotTo(o.HaveOccurred())
 
-		readerPodName := "test-archive-reader-" + runSuffix
-		_, err = testutil.CreateArchiveReaderPod(
-			ctx, clients.Kube, cfg, gatheringJob, readerPodName, pvcName, testutil.DefaultPVCMountPath, 5*time.Minute,
+		readerPodName, cleanupReaderPod, err := testutil.SetupArchiveReaderPod(
+			ctx, clients.Kube, cfg, gatheringJob, "test-archive-reader-"+runSuffix, pvcName, testutil.DefaultPVCMountPath, 5*time.Minute,
 		)
-		o.Expect(err).NotTo(o.HaveOccurred())
 		g.DeferCleanup(func(ctx context.Context) {
-			o.Expect(testutil.DeleteArchiveReaderPod(ctx, clients.Kube, readerPodName)).To(o.Succeed())
+			o.Expect(cleanupReaderPod(ctx)).To(o.Succeed())
 		})
+		o.Expect(err).NotTo(o.HaveOccurred())
 
 		archiveName, err := testutil.FindNewestArchive(ctx, clients.Kube, cfg, readerPodName, testutil.DefaultPVCMountPath)
 		o.Expect(err).NotTo(o.HaveOccurred())
