@@ -1273,6 +1273,35 @@ None
 None
 
 
+## MCPServerRegistrations
+
+Collects MCPServerRegistration resources from the MCP Gateway
+(Red Hat Connectivity Link) across all namespaces. For each resource, the namespace, resource
+name, and the MCP protocol versions used by clients and discovered on upstream servers are
+collected.
+
+### API Reference
+- https://github.com/Kuadrant/mcp-gateway/blob/main/api/v1/types.go
+
+### Sample data
+- [docs/insights-archive-sample/config/mcp.kuadrant.io/mcpserverregistrations.json](./insights-archive-sample/config/mcp.kuadrant.io/mcpserverregistrations.json)
+
+### Location in archive
+- `config/mcp.kuadrant.io/mcpserverregistrations.json`
+
+### Config ID
+`clusterconfig/mcp_server_registrations`
+
+### Released version
+- 5.2
+
+### Backported versions
+None
+
+### Changes
+None
+
+
 ## MaasModelRefs
 
 Collects MaasModelRef resources from the MaaS (Model as a Service) operator

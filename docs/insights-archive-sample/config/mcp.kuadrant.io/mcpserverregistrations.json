@@ -1,0 +1,20 @@
+[
+  {
+    "namespace": "mcp-gateway-demo",
+    "name": "weather-server",
+    "usedProtocolVersions": [
+      "2025-11-25"
+    ],
+    "discoveredProtocolVersions": [
+      "2025-11-25",
+      "2026-07-28"
+    ]
+  },
+  {
+    "namespace": "mcp-gateway-demo",
+    "name": "search-server",
+    "discoveredProtocolVersions": [
+      "2026-07-28"
+    ]
+  }
+]

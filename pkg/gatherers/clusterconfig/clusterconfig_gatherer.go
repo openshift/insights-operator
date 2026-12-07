@@ -64,6 +64,7 @@ var gatheringFunctions = map[string]gathererFuncPtr{
 	"machine_healthchecks":             (*Gatherer).GatherMachineHealthCheck,
 	"machine_sets":                     (*Gatherer).GatherMachineSet,
 	"machines":                         (*Gatherer).GatherMachine,
+	"mcp_server_registrations":         (*Gatherer).GatherMCPServerRegistrations,
 	"metrics":                          (*Gatherer).GatherMostRecentMetrics,
 	"monitoring_persistent_volumes":    (*Gatherer).GatherMonitoringPVs,
 	"multicluster_engine":              (*Gatherer).GatherMultiClusterEngine,

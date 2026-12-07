@@ -105,7 +105,6 @@ var (
 		Version:  "v1",
 		Resource: "controlplanemachinesets",
 	}
-
 	nodeNetConfPoliciesV1GVR = schema.GroupVersionResource{Group: "nmstate.io", Version: "v1", Resource: "nodenetworkconfigurationpolicies"}
 	nodeNetStatesV1Beta1GVR  = schema.GroupVersionResource{Group: "nmstate.io", Version: "v1beta1", Resource: "nodenetworkstates"}
 	multiClusterEngineGVR    = schema.GroupVersionResource{
@@ -121,7 +120,8 @@ var (
 	clusterServingRuntimeGVR = schema.GroupVersionResource{
 		Group: "serving.kserve.io", Version: "v1alpha1", Resource: "clusterservingruntimes",
 	}
-	llmInferenceServiceGVR = schema.GroupVersionResource{Group: "serving.kserve.io", Version: "v1alpha1", Resource: "llminferenceservices"}
+	llmInferenceServiceGVR   = schema.GroupVersionResource{Group: "serving.kserve.io", Version: "v1alpha1", Resource: "llminferenceservices"}
+	mcpServerRegistrationGVR = schema.GroupVersionResource{Group: "mcp.kuadrant.io", Version: "v1", Resource: "mcpserverregistrations"}
 )
 
 func init() { //nolint: gochecknoinits
