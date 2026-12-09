@@ -474,9 +474,12 @@ func (c *Controller) GatherJob() {
 // If the processing was successful, a new Insights analysis report is loaded; if not,
 // it returns with the providing the info in the log message.
 func (c *Controller) runJobAndCheckResults(ctx context.Context, dataGather *insightsv1.DataGather) {
+	dataReporting := &c.configAggregator.Config().DataReporting
+	nodeSelector, tolerations := c.gatherJobPlacement(dataReporting)
+
 	// create a new gathering job
 	gj, err := c.jobController.CreateGathererJob(
-		ctx, c.image, &c.configAggregator.Config().DataReporting, dataGather, c.nodeSelector, c.tolerations,
+		ctx, c.image, dataReporting, dataGather, nodeSelector, tolerations,
 	)
 	if err != nil {
 		klog.Errorf("Failed to create a new job: %v", err)
@@ -760,10 +763,20 @@ func (c *Controller) loadGatherJobSpec(ctx context.Context) error {
 		return fmt.Errorf("no container defined in the deployment")
 	}
 
-	c.image = podSpec.Containers[0].Image
 	c.nodeSelector = podSpec.NodeSelector
 	c.tolerations = podSpec.Tolerations
+	c.image = podSpec.Containers[0].Image
 	return nil
+}
+
+// gatherJobPlacement returns the node selector and tolerations to set on the gathering job pod.
+// The operator's own placement is only applied when configured via
+// "dataReporting/runOnControlPlane", otherwise the job pod is left unconstrained.
+func (c *Controller) gatherJobPlacement(dataReporting *config.DataReporting) (map[string]string, []corev1.Toleration) {
+	if !dataReporting.RunOnControlPlane {
+		return nil, nil
+	}
+	return c.nodeSelector, c.tolerations
 }
 
 // PeriodicPrune runs periodically and deletes jobs (including the related pods)

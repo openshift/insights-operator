@@ -1021,6 +1021,50 @@ func TestLoadGatherJobSpecIsCached(t *testing.T) {
 	assert.Equal(t, map[string]string{"node-role.kubernetes.io/master": ""}, mockController.nodeSelector)
 }
 
+func TestGatherJobPlacement(t *testing.T) {
+	masterToleration := v1.Toleration{
+		Key:      "node-role.kubernetes.io/master",
+		Operator: v1.TolerationOpExists,
+		Effect:   v1.TaintEffectNoSchedule,
+	}
+	operatorNodeSelector := map[string]string{"node-role.kubernetes.io/master": ""}
+	operatorTolerations := []v1.Toleration{masterToleration}
+
+	tests := []struct {
+		name                 string
+		runOnControlPlane    bool
+		expectedNodeSelector map[string]string
+		expectedTolerations  []v1.Toleration
+	}{
+		{
+			name:                 "Disabled by default - job pod placement is left unconstrained",
+			runOnControlPlane:    false,
+			expectedNodeSelector: nil,
+			expectedTolerations:  nil,
+		},
+		{
+			name:                 "Enabled - operator's node selector and tolerations are copied",
+			runOnControlPlane:    true,
+			expectedNodeSelector: operatorNodeSelector,
+			expectedTolerations:  operatorTolerations,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockController := &Controller{
+				nodeSelector: operatorNodeSelector,
+				tolerations:  operatorTolerations,
+			}
+			dataReporting := &config.DataReporting{RunOnControlPlane: tt.runOnControlPlane}
+
+			nodeSelector, tolerations := mockController.gatherJobPlacement(dataReporting)
+			assert.Equal(t, tt.expectedNodeSelector, nodeSelector)
+			assert.Equal(t, tt.expectedTolerations, tolerations)
+		})
+	}
+}
+
 func TestPeriodicPrune(t *testing.T) {
 	tests := []struct {
 		name                string

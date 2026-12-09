@@ -35,8 +35,8 @@ func NewJobController(kubeClient kubernetes.Interface) *JobController {
 }
 
 // CreateGathererJob creates a new Kubernetes Job with provided image, volume mount path used for storing data archives and name
-// derived from the provided data gather name. The node selector and tolerations are copied from the
-// operator's own deployment so that the job is scheduled on the same nodes as the operator itself.
+// derived from the provided data gather name. The provided nodeSelector and tolerations (when non-nil, typically copied
+// from the operator's own deployment) are set on the job pod, so it can be scheduled on the same nodes as the operator.
 func (j *JobController) CreateGathererJob(
 	ctx context.Context,
 	image string,
