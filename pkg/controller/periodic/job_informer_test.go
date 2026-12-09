@@ -10,6 +10,15 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	jobWithNoConditions = "Job with no conditions"
+	failedJobName       = "failed-job"
+	testJobName         = "test-job"
+	oldCompleteJobName  = "old-complete"
+	runningJobName      = "running"
+	deletedJobName      = "deleted-job"
+)
+
 func Test_isJobComplete(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -45,7 +54,7 @@ func Test_isJobComplete(t *testing.T) {
 			wantResult: false,
 		},
 		{
-			name: "Job with no conditions",
+			name: jobWithNoConditions,
 			job: &batchv1.Job{
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
@@ -112,7 +121,7 @@ func Test_isJobFailed(t *testing.T) {
 			wantResult: false,
 		},
 		{
-			name: "Job with no conditions",
+			name: jobWithNoConditions,
 			job: &batchv1.Job{
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
@@ -197,7 +206,7 @@ func Test_isJobFinished(t *testing.T) {
 			wantResult: true,
 		},
 		{
-			name: "Job with no conditions",
+			name: jobWithNoConditions,
 			job: &batchv1.Job{
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
@@ -226,13 +235,13 @@ func Test_eventHandler_UpdateFunc(t *testing.T) {
 		{
 			name: "Job transitions from running to failed should send job name",
 			oldJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "failed-job"},
+				ObjectMeta: metav1.ObjectMeta{Name: failedJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
 				},
 			},
 			newJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "failed-job"},
+				ObjectMeta: metav1.ObjectMeta{Name: failedJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{
 						{Type: batchv1.JobFailed, Status: corev1.ConditionTrue},
@@ -240,18 +249,18 @@ func Test_eventHandler_UpdateFunc(t *testing.T) {
 				},
 			},
 			shouldSendName: true,
-			expectedName:   "failed-job",
+			expectedName:   failedJobName,
 		},
 		{
 			name: "Job transitions from running to complete should not send job name",
 			oldJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "test-job"},
+				ObjectMeta: metav1.ObjectMeta{Name: testJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
 				},
 			},
 			newJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "test-job"},
+				ObjectMeta: metav1.ObjectMeta{Name: testJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{
 						{Type: batchv1.JobComplete, Status: corev1.ConditionTrue},
@@ -259,12 +268,12 @@ func Test_eventHandler_UpdateFunc(t *testing.T) {
 				},
 			},
 			shouldSendName: false,
-			expectedName:   "test-job",
+			expectedName:   testJobName,
 		},
 		{
 			name: "Job already completed, no change",
 			oldJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "old-complete"},
+				ObjectMeta: metav1.ObjectMeta{Name: oldCompleteJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{
 						{Type: batchv1.JobComplete, Status: corev1.ConditionTrue},
@@ -272,7 +281,7 @@ func Test_eventHandler_UpdateFunc(t *testing.T) {
 				},
 			},
 			newJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "old-complete"},
+				ObjectMeta: metav1.ObjectMeta{Name: oldCompleteJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{
 						{Type: batchv1.JobComplete, Status: corev1.ConditionTrue},
@@ -284,13 +293,13 @@ func Test_eventHandler_UpdateFunc(t *testing.T) {
 		{
 			name: "Job still running",
 			oldJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "running"},
+				ObjectMeta: metav1.ObjectMeta{Name: runningJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
 				},
 			},
 			newJob: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "running"},
+				ObjectMeta: metav1.ObjectMeta{Name: runningJobName},
 				Status: batchv1.JobStatus{
 					Conditions: []batchv1.JobCondition{},
 				},
@@ -341,10 +350,10 @@ func Test_eventHandler_DeleteFunc(t *testing.T) {
 		{
 			name: "Job deleted should send job name to channel",
 			job: &batchv1.Job{
-				ObjectMeta: metav1.ObjectMeta{Name: "deleted-job"},
+				ObjectMeta: metav1.ObjectMeta{Name: deletedJobName},
 			},
 			shouldSendName: true,
-			expectedName:   "deleted-job",
+			expectedName:   deletedJobName,
 		},
 		{
 			name:           "Wrong type should not send job name to channel",

@@ -10,6 +10,39 @@ import (
 const (
 	// introduced by GatherAggregatedInstances gatherer
 	monitoringNamespace string = "openshift-monitoring"
+
+	// API groups shared by several GroupVersionResource definitions
+	machineAPIGroup            = "machine.openshift.io"
+	machineConfigAPIGroup      = "machineconfiguration.openshift.io"
+	operatorsAPIGroup          = "operators.coreos.com"
+	kserveAPIGroup             = "serving.kserve.io"
+	openstackCoreAPIGroup      = "core.openstack.org"
+	openstackDataplaneAPIGroup = "dataplane.openstack.org"
+	nmstateAPIGroup            = "nmstate.io"
+	maasAPIGroup               = "maas.opendatahub.io"
+	datahubAPIGroup            = "installers.datahub.sap.com"
+
+	// Resource names shared by several GroupVersionResource definitions.
+	// These name Kubernetes resources and are deliberately distinct from the
+	// gatherer names in clusterconfig_gatherer.go, which merely look alike.
+	kubeletConfigsResource      = "kubeletconfigs"
+	subscriptionsResource       = "subscriptions"
+	multiClusterHubsResource    = "multiclusterhubs"
+	nodeNetConfPoliciesResource = "nodenetworkconfigurationpolicies"
+	nodeNetStatesResource       = "nodenetworkstates"
+)
+
+// lastAppliedConfigurationField is the metadata annotation stripped by the
+// OpenStack gatherers before recording an object.
+var lastAppliedConfigurationField = []string{
+	"metadata", "annotations", "kubectl.kubernetes.io/last-applied-configuration",
+}
+
+// Unstructured field names reused by the machine and machineset anonymizers.
+const (
+	providerSpecField     = "providerSpec"
+	availabilityZoneField = "availabilityZone"
+	namespacesField       = "namespaces"
 )
 
 var (
@@ -34,19 +67,19 @@ var (
 	// Namespaces to monitor for revisioned ConfigMap and Secret objects counts.
 	revisionedObjectNamespaces  = []string{"openshift-kube-apiserver"}
 	datahubGroupVersionResource = schema.GroupVersionResource{
-		Group: "installers.datahub.sap.com", Version: "v1alpha1", Resource: "datahubs",
+		Group: datahubAPIGroup, Version: "v1alpha1", Resource: "datahubs",
 	}
 	machinesGVR = schema.GroupVersionResource{
-		Group: "machine.openshift.io", Version: "v1beta1", Resource: "machines",
+		Group: machineAPIGroup, Version: "v1beta1", Resource: "machines",
 	}
 	machineConfigGroupVersionResource = schema.GroupVersionResource{
-		Group: "machineconfiguration.openshift.io", Version: "v1", Resource: "machineconfigs",
+		Group: machineConfigAPIGroup, Version: "v1", Resource: "machineconfigs",
 	}
 	kubeletGroupVersionResource = schema.GroupVersionResource{
-		Group: "machineconfiguration.openshift.io", Version: "v1", Resource: "kubeletconfigs",
+		Group: machineConfigAPIGroup, Version: "v1", Resource: kubeletConfigsResource,
 	}
 	machineHeatlhCheckGVR = schema.GroupVersionResource{
-		Group: "machine.openshift.io", Version: "v1beta1", Resource: "machinehealthchecks",
+		Group: machineAPIGroup, Version: "v1beta1", Resource: "machinehealthchecks",
 	}
 	machineAutoScalerGvr = schema.GroupVersionResource{
 		Group: "autoscaling.openshift.io", Version: "v1beta1", Resource: "machineautoscalers",
@@ -76,52 +109,52 @@ var (
 		Group: "costmanagement-metrics-cfg.openshift.io", Version: "v1beta1", Resource: "costmanagementmetricsconfigs",
 	}
 	operatorGVR = schema.GroupVersionResource{
-		Group: "operators.coreos.com", Version: "v1", Resource: "operators",
+		Group: operatorsAPIGroup, Version: "v1", Resource: "operators",
 	}
 	clusterServiceVersionGVR = schema.GroupVersionResource{
-		Group:    "operators.coreos.com",
+		Group:    operatorsAPIGroup,
 		Version:  "v1alpha1",
 		Resource: "clusterserviceversions",
 	}
 	oscpGroupVersionResource = schema.GroupVersionResource{
-		Group: "core.openstack.org", Version: "v1beta1", Resource: "openstackcontrolplanes",
+		Group: openstackCoreAPIGroup, Version: "v1beta1", Resource: "openstackcontrolplanes",
 	}
 	osdpdGroupVersionResource = schema.GroupVersionResource{
-		Group: "dataplane.openstack.org", Version: "v1beta1", Resource: "openstackdataplanedeployments",
+		Group: openstackDataplaneAPIGroup, Version: "v1beta1", Resource: "openstackdataplanedeployments",
 	}
 	osdpnsGroupVersionResource = schema.GroupVersionResource{
-		Group: "dataplane.openstack.org", Version: "v1beta1", Resource: "openstackdataplanenodesets",
+		Group: openstackDataplaneAPIGroup, Version: "v1beta1", Resource: "openstackdataplanenodesets",
 	}
 	osvGroupVersionResource = schema.GroupVersionResource{
-		Group: "core.openstack.org", Version: "v1beta1", Resource: "openstackversions",
+		Group: openstackCoreAPIGroup, Version: "v1beta1", Resource: "openstackversions",
 	}
 	subscriptionVersionResource = schema.GroupVersionResource{
-		Group:    "operators.coreos.com",
+		Group:    operatorsAPIGroup,
 		Version:  "v1alpha1",
-		Resource: "subscriptions",
+		Resource: subscriptionsResource,
 	}
 	controlPlaneMachineSetVersionResource = schema.GroupVersionResource{
-		Group:    "machine.openshift.io",
+		Group:    machineAPIGroup,
 		Version:  "v1",
 		Resource: "controlplanemachinesets",
 	}
 
-	nodeNetConfPoliciesV1GVR = schema.GroupVersionResource{Group: "nmstate.io", Version: "v1", Resource: "nodenetworkconfigurationpolicies"}
-	nodeNetStatesV1Beta1GVR  = schema.GroupVersionResource{Group: "nmstate.io", Version: "v1beta1", Resource: "nodenetworkstates"}
+	nodeNetConfPoliciesV1GVR = schema.GroupVersionResource{Group: nmstateAPIGroup, Version: "v1", Resource: nodeNetConfPoliciesResource}
+	nodeNetStatesV1Beta1GVR  = schema.GroupVersionResource{Group: nmstateAPIGroup, Version: "v1beta1", Resource: nodeNetStatesResource}
 	multiClusterEngineGVR    = schema.GroupVersionResource{
 		Group: "multicluster.openshift.io", Version: "v1", Resource: "multiclusterengines",
 	}
 	multiClusterHubGVR = schema.GroupVersionResource{
-		Group: "operator.open-cluster-management.io", Version: "v1", Resource: "multiclusterhubs",
+		Group: "operator.open-cluster-management.io", Version: "v1", Resource: multiClusterHubsResource,
 	}
-	maasModelRefGVR          = schema.GroupVersionResource{Group: "maas.opendatahub.io", Version: "v1alpha1", Resource: "maasmodelrefs"}
-	inferenceServiceGVR      = schema.GroupVersionResource{Group: "serving.kserve.io", Version: "v1beta1", Resource: "inferenceservices"}
-	externalModelGVR         = schema.GroupVersionResource{Group: "maas.opendatahub.io", Version: "v1alpha1", Resource: "externalmodels"}
-	servingRuntimeGVR        = schema.GroupVersionResource{Group: "serving.kserve.io", Version: "v1alpha1", Resource: "servingruntimes"}
+	maasModelRefGVR          = schema.GroupVersionResource{Group: maasAPIGroup, Version: "v1alpha1", Resource: "maasmodelrefs"}
+	inferenceServiceGVR      = schema.GroupVersionResource{Group: kserveAPIGroup, Version: "v1beta1", Resource: "inferenceservices"}
+	externalModelGVR         = schema.GroupVersionResource{Group: maasAPIGroup, Version: "v1alpha1", Resource: "externalmodels"}
+	servingRuntimeGVR        = schema.GroupVersionResource{Group: kserveAPIGroup, Version: "v1alpha1", Resource: "servingruntimes"}
 	clusterServingRuntimeGVR = schema.GroupVersionResource{
-		Group: "serving.kserve.io", Version: "v1alpha1", Resource: "clusterservingruntimes",
+		Group: kserveAPIGroup, Version: "v1alpha1", Resource: "clusterservingruntimes",
 	}
-	llmInferenceServiceGVR = schema.GroupVersionResource{Group: "serving.kserve.io", Version: "v1alpha1", Resource: "llminferenceservices"}
+	llmInferenceServiceGVR = schema.GroupVersionResource{Group: kserveAPIGroup, Version: "v1alpha1", Resource: "llminferenceservices"}
 )
 
 func init() { //nolint: gochecknoinits

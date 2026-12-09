@@ -12,6 +12,8 @@ import (
 	"k8s.io/client-go/rest"
 )
 
+const testNamespace = "test-namespace"
+
 func Test_NewManager(t *testing.T) {
 	scheme := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(scheme)
@@ -29,7 +31,7 @@ func Test_NewManager(t *testing.T) {
 			name:       "nil client config",
 			config:     nil,
 			scheme:     scheme,
-			namespace:  "test-namespace",
+			namespace:  testNamespace,
 			wantErr:    true,
 			errContain: "failed to create Kubernetes client",
 		},
@@ -39,7 +41,7 @@ func Test_NewManager(t *testing.T) {
 				Host: "https://invalid-host-that-does-not-exist:6443",
 			},
 			scheme:     scheme,
-			namespace:  "test-namespace",
+			namespace:  testNamespace,
 			wantErr:    true,
 			errContain: "failed to register insights metrics",
 		},
@@ -87,7 +89,7 @@ func Test_createManager(t *testing.T) {
 			config:      nil,
 			tlsConfigFn: tlsConfigFn,
 			scheme:      scheme,
-			namespace:   "test-namespace",
+			namespace:   testNamespace,
 			wantErr:     true,
 		},
 	}

@@ -111,8 +111,8 @@ func (a ServiceAccountsMarshaller) Marshal() ([]byte, error) {
 	serviceAccounts := map[string]any{}
 	namespaces := map[string][]serviceAccountInfo{}
 	serviceAccounts["serviceAccounts"] = map[string]any{
-		"TOTAL_COUNT": a.totalServiceAccounts,
-		"namespaces":  namespaces,
+		"TOTAL_COUNT":   a.totalServiceAccounts,
+		namespacesField: namespaces,
 	}
 
 	for i := range a.serviceAccounts {

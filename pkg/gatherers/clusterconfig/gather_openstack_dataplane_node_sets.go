@@ -72,7 +72,7 @@ func gatherOpenstackDataplaneNodeSets(ctx context.Context, dynamicClient dynamic
 
 func prepareOpenStackDataPlaneNodeSet(data *unstructured.Unstructured) *unstructured.Unstructured {
 	fieldsToRemove := [][]string{
-		{"metadata", "annotations", "kubectl.kubernetes.io/last-applied-configuration"},
+		lastAppliedConfigurationField,
 	}
 	fieldsToAnonymize := [][]string{}
 	customFieldsToAnonymize := []string{

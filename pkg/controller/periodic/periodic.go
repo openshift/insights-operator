@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/exp/slices"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
@@ -48,6 +47,8 @@ const (
 	insightsNamespace                = "openshift-insights"
 	dataUplodedConditionNotAvailable = "DataUploadedConditionNotAvailable"
 	gatheringDisabledReason          = "GatheringDisabled"
+	insightsGatheringLabel           = "insights-gathering"
+	archivesPathVolumeName           = "archives-path"
 )
 
 // Controller periodically runs gatherers, records their results to the recorder
@@ -410,9 +411,12 @@ func (c *Controller) syncDataGatherCR(stopCh <-chan struct{}) {
 }
 
 func isProgressingConditionFinished(progressingCondition *metav1.Condition) bool {
-	finishedReasons := []string{status.GatheringFailedReason, status.GatheringSucceededReason}
-	return progressingCondition.Status == metav1.ConditionFalse &&
-		slices.Contains(finishedReasons, progressingCondition.Reason)
+	if progressingCondition.Status != metav1.ConditionFalse {
+		return false
+	}
+
+	return progressingCondition.Reason == status.GatheringFailedReason ||
+		progressingCondition.Reason == status.GatheringSucceededReason
 }
 
 func (c *Controller) prepareDataGatherCRWithImage(ctx context.Context, dgName string) (*insightsv1.DataGather, error) {

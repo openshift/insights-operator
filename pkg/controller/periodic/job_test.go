@@ -106,11 +106,11 @@ func TestCreateEnvVar(t *testing.T) {
 			name: "without-proxy-configuration",
 			expectedEnv: []v1.EnvVar{
 				{
-					Name:  "RELEASE_VERSION",
+					Name:  releaseVersionEnvVar,
 					Value: "test-version",
 				},
 				{
-					Name:  "DATAGATHER_NAME",
+					Name:  dataGatherNameEnvVar,
 					Value: "without-proxy-configuration",
 				},
 			},
@@ -131,11 +131,11 @@ func TestCreateEnvVar(t *testing.T) {
 					Value: "http://test-no-proxy.com",
 				},
 				{
-					Name:  "RELEASE_VERSION",
+					Name:  releaseVersionEnvVar,
 					Value: "test-version",
 				},
 				{
-					Name:  "DATAGATHER_NAME",
+					Name:  dataGatherNameEnvVar,
 					Value: "with-proxy-configuration",
 				},
 			},
