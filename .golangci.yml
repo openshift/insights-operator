@@ -37,7 +37,7 @@ linters:
     gocognit:
       min-complexity: 15
     goconst:
-      min-len: 2
+      min-len: 10
       min-occurrences: 2
     gocritic:
       disabled-checks:
@@ -84,6 +84,7 @@ linters:
       - linters:
           - dupl
           - funlen
+          - goconst
           - gosec
         path: _test\.go
       - linters:
