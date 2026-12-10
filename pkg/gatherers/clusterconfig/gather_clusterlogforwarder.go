@@ -25,8 +25,8 @@ const clusterLogForwarderResourceLimit = 20
 // and it will report errors if it finds a `ClusterLogForwarder` resource in a different namespace
 // or if there are more than 20 `ClusterLogForwarders` in the `openshift-*` namespaces.
 //
-// Sensitive fields like output URLs, authentication credentials, and TLS configuration
-// are removed from the collected data.
+// Sensitive output fields, such as URLs, authentication credentials, and TLS configuration,
+// are removed from the collected data. Receiver input TLS configuration is retained.
 //
 // ### API Reference
 // - https://github.com/openshift/cluster-logging-operator/blob/master/api/observability/v1/clusterlogforwarder_types.go
