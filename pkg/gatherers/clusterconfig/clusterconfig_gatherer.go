@@ -56,6 +56,7 @@ var gatheringFunctions = map[string]gathererFuncPtr{
 	"jaegers":                          (*Gatherer).GatherJaegerCR,
 	"kubeletconfigs":                   (*Gatherer).GatherKubeletConfig,
 	"llm_inference_services":           (*Gatherer).GatherLLMInferenceServices,
+	"clusterlogforwarders":             (*Gatherer).GatherClusterLogForwarder,
 	"lokistack":                        (*Gatherer).GatherLokiStack,
 	"machine_autoscalers":              (*Gatherer).GatherMachineAutoscalers,
 	"machine_config_pools":             (*Gatherer).GatherMachineConfigPool,
