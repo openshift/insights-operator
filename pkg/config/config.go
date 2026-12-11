@@ -43,6 +43,10 @@ func (i *InsightsConfigurationSerialized) ToConfig() *InsightsConfiguration {
 		ic.DataReporting.DisableRuntimeExtractor = strings.EqualFold(i.DataReporting.DisableRuntimeExtractor, "true")
 	}
 
+	if i.DataReporting.RunOnControlPlane != "" {
+		ic.DataReporting.RunOnControlPlane = strings.EqualFold(i.DataReporting.RunOnControlPlane, "true")
+	}
+
 	if i.DataReporting.CACert != "" {
 		ic.DataReporting.CACert = []byte(i.DataReporting.CACert)
 	}
@@ -144,7 +148,8 @@ func (d *DataReporting) String() string {
 		downloadEndpoint: %s, 
 		conditionalGathererEndpoint: %s,
 		obfuscation: %s,
-		disableRuntimeExtractor: %t`,
+		disableRuntimeExtractor: %t,
+		runOnControlPlane: %t`,
 		d.Interval,
 		d.UploadEndpoint,
 		d.StoragePath,
@@ -152,6 +157,7 @@ func (d *DataReporting) String() string {
 		d.ConditionalGathererEndpoint,
 		d.Obfuscation,
 		d.DisableRuntimeExtractor,
+		d.RunOnControlPlane,
 	)
 	return s
 }

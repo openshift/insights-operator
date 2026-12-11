@@ -152,6 +152,10 @@ func (c *ConfigAggregator) mergeDataReporting(defaultCfg, newCfg *config.Insight
 		defaultCfg.DataReporting.DisableRuntimeExtractor = newCfg.DataReporting.DisableRuntimeExtractor
 	}
 
+	if newCfg.DataReporting.RunOnControlPlane != defaultCfg.DataReporting.RunOnControlPlane {
+		defaultCfg.DataReporting.RunOnControlPlane = newCfg.DataReporting.RunOnControlPlane
+	}
+
 	if !slices.Equal(newCfg.DataReporting.CACert, defaultCfg.DataReporting.CACert) {
 		defaultCfg.DataReporting.CACert = newCfg.DataReporting.CACert
 	}
