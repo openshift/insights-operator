@@ -106,7 +106,7 @@ func Test_Proxy(tt *testing.T) {
 				configurator:         configurator,
 			}
 			p := a.NewSystemOrConfiguredProxy()
-			req := httptest.NewRequest("GET", tc.RequestURL, http.NoBody)
+			req := httptest.NewRequestWithContext(t.Context(), "GET", tc.RequestURL, http.NoBody)
 			urlRec, err := p(req)
 
 			assert.NoError(t, err)
@@ -237,7 +237,7 @@ func TestAuthorize(t *testing.T) {
 				configurator:       configurator,
 			}
 
-			req := httptest.NewRequest("GET", "http://example.com", http.NoBody)
+			req := httptest.NewRequestWithContext(t.Context(), "GET", "http://example.com", http.NoBody)
 			err := auth.Authorize(req)
 
 			if tt.expectError {

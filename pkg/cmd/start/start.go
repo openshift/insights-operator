@@ -33,17 +33,22 @@ const (
 	pbContentType        = "application/vnd.kubernetes.protobuf"
 	pbAcceptContentTypes = "application/vnd.kubernetes.protobuf,application/json"
 	missingVersion       = "0.0.1-snapshot"
+
+	defaultStoragePath                 = "/var/lib/insights-operator"
+	defaultEndpoint                    = "https://console.redhat.com/api/ingress/v1/upload"
+	defaultReportEndpoint              = "https://console.redhat.com/api/insights-results-aggregator/v2/cluster/%s/reports"
+	defaultConditionalGathererEndpoint = "https://console.redhat.com/api/gathering/gathering_rules"
 )
 
 // NewOperator create the command for running the Insights Operator.
 func NewOperator() *cobra.Command {
 	operator := &controller.Operator{
 		Controller: config.Controller{
-			StoragePath:                 "/var/lib/insights-operator",
+			StoragePath:                 defaultStoragePath,
 			Interval:                    10 * time.Minute,
-			Endpoint:                    "https://console.redhat.com/api/ingress/v1/upload",
-			ReportEndpoint:              "https://console.redhat.com/api/insights-results-aggregator/v2/cluster/%s/reports",
-			ConditionalGathererEndpoint: "https://console.redhat.com/api/gathering/gathering_rules",
+			Endpoint:                    defaultEndpoint,
+			ReportEndpoint:              defaultReportEndpoint,
+			ConditionalGathererEndpoint: defaultConditionalGathererEndpoint,
 			ReportPullingDelay:          60 * time.Second,
 			ReportMinRetryTime:          10 * time.Second,
 			ReportPullingTimeout:        30 * time.Minute,
@@ -70,8 +75,8 @@ func NewOperator() *cobra.Command {
 func NewGather() *cobra.Command {
 	operator := &controller.GatherJob{
 		Controller: config.Controller{
-			ConditionalGathererEndpoint: "https://console.redhat.com/api/gathering/gathering_rules",
-			StoragePath:                 "/var/lib/insights-operator",
+			ConditionalGathererEndpoint: defaultConditionalGathererEndpoint,
+			StoragePath:                 defaultStoragePath,
 			Interval:                    30 * time.Minute,
 		},
 	}
@@ -89,11 +94,11 @@ func NewGather() *cobra.Command {
 func NewGatherAndUpload() *cobra.Command {
 	operator := &controller.GatherJob{
 		Controller: config.Controller{
-			ConditionalGathererEndpoint: "https://console.redhat.com/api/gathering/gathering_rules",
-			StoragePath:                 "/var/lib/insights-operator",
+			ConditionalGathererEndpoint: defaultConditionalGathererEndpoint,
+			StoragePath:                 defaultStoragePath,
 			Interval:                    2 * time.Hour,
-			Endpoint:                    "https://console.redhat.com/api/ingress/v1/upload",
-			ReportEndpoint:              "https://console.redhat.com/api/insights-results-aggregator/v2/cluster/%s/reports",
+			Endpoint:                    defaultEndpoint,
+			ReportEndpoint:              defaultReportEndpoint,
 			ReportPullingDelay:          60 * time.Second,
 			ReportMinRetryTime:          10 * time.Second,
 			ReportPullingTimeout:        30 * time.Minute,

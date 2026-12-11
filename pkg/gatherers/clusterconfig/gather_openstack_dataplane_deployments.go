@@ -70,7 +70,7 @@ func gatherOpenstackDataplaneDeployments(ctx context.Context, dynamicClient dyna
 
 func prepareOpenStackDataPlaneDeployment(data *unstructured.Unstructured) *unstructured.Unstructured {
 	fieldsToRemove := [][]string{
-		{"metadata", "annotations", "kubectl.kubernetes.io/last-applied-configuration"},
+		lastAppliedConfigurationField,
 	}
 	data.Object = removeFields(data.Object, fieldsToRemove)
 	return data
