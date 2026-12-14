@@ -14,6 +14,7 @@ import (
 
 	"github.com/openshift/insights-operator/pkg/record"
 	"github.com/openshift/insights-operator/pkg/utils"
+	"github.com/openshift/insights-operator/pkg/utils/anonymize"
 )
 
 // llmInferenceServiceRecordsLimit caps how many LLMInferenceService resources are
@@ -324,7 +325,7 @@ func extractLLMContainers(containers []interface{}) []llmContainer {
 // config (an arbitrary, admin-authored EndpointPickerConfig blob) and drops it
 // entirely if its serialized size exceeds llmInferenceServiceInlineConfigMaxBytes.
 func sanitizeInlineSchedulerConfig(cfg map[string]interface{}) (map[string]interface{}, error) {
-	anonymizeMap(cfg, false)
+	anonymize.Map(cfg, false)
 
 	marshaled, err := json.Marshal(cfg)
 	if err != nil {
