@@ -3,7 +3,6 @@ package clusterconfig
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -17,8 +16,6 @@ import (
 	"github.com/openshift/insights-operator/pkg/utils"
 	"github.com/openshift/insights-operator/pkg/utils/anonymize"
 )
-
-var sensitiveFieldPattern = regexp.MustCompile(`(?i)(token|key|secret|password|auth|url|host)`)
 
 // servingRuntimeRecordsLimit caps how many runtimes are gathered per resource type.
 // RHOAI creates a namespaced ServingRuntime per deployed model, so the count scales
@@ -222,7 +219,7 @@ func extractServingRuntimeContainers(containers []interface{}) []servingRuntimeC
 
 // anonymizeArgs obfuscates the value of command line arguments that may carry
 // sensitive data. An argument is treated as sensitive when its flag name matches
-// sensitiveFieldPattern, or when its value looks like a URI, which covers object
+// anonymize.SensitiveFieldPattern, or when its value looks like a URI, which covers object
 // storage locations such as --download-dir=s3://bucket/path.
 func anonymizeArgs(args []string) []string {
 	result := make([]string, 0, len(args))
@@ -235,7 +232,7 @@ func anonymizeArgs(args []string) []string {
 			result = append(result, arg)
 			continue
 		}
-		if sensitiveFieldPattern.MatchString(name) || isURILike(value) {
+		if anonymize.SensitiveFieldPattern.MatchString(name) || isURILike(value) {
 			value = anonymize.String(value)
 		}
 		result = append(result, name+"="+value)
