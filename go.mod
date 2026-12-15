@@ -18,7 +18,6 @@ require (
 	github.com/spf13/pflag v1.0.10
 	github.com/stretchr/testify v1.11.1
 	github.com/xeipuuv/gojsonschema v1.2.0
-	golang.org/x/exp v0.0.0-20251219203646-944ab1f22d93
 	golang.org/x/net v0.55.0
 	golang.org/x/time v0.14.0
 	k8s.io/api v0.35.2
@@ -31,6 +30,8 @@ require (
 	sigs.k8s.io/node-feature-discovery/api/nfd v0.18.0
 	sigs.k8s.io/yaml v1.6.0
 )
+
+require golang.org/x/exp v0.0.0-20251219203646-944ab1f22d93 // indirect
 
 require (
 	cel.dev/expr v0.25.1 // indirect

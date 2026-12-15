@@ -69,7 +69,7 @@ func gatherOpenstackControlplanes(ctx context.Context, dynamicClient dynamic.Int
 
 func prepareOpenStackControlPlane(data *unstructured.Unstructured) *unstructured.Unstructured {
 	fieldsToRemove := [][]string{
-		{"metadata", "annotations", "kubectl.kubernetes.io/last-applied-configuration"},
+		lastAppliedConfigurationField,
 	}
 	fieldsToAnonymize := [][]string{
 		{"spec", "dns", "template", "options"},

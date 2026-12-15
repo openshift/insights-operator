@@ -50,7 +50,7 @@ func (j *JobController) CreateGathererJob(
 			Name:      dataGather.Name,
 			Namespace: insightsNamespace,
 			Labels: map[string]string{
-				"insights-gathering": "",
+				insightsGatheringLabel: "",
 			},
 		},
 		Spec: batchv1.JobSpec{
@@ -59,7 +59,7 @@ func (j *JobController) CreateGathererJob(
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
 					Labels: map[string]string{
-						"insights-gathering": "",
+						insightsGatheringLabel: "",
 					},
 					Annotations: map[string]string{
 						"openshift.io/required-scc": "restricted-v2",
@@ -77,7 +77,7 @@ func (j *JobController) CreateGathererJob(
 					},
 					Volumes: []corev1.Volume{
 						{
-							Name:         "archives-path",
+							Name:         archivesPathVolumeName,
 							VolumeSource: volumeSource,
 						},
 						{
@@ -105,7 +105,7 @@ func (j *JobController) CreateGathererJob(
 					},
 					Containers: []corev1.Container{
 						{
-							Name:  "insights-gathering",
+							Name:  insightsGatheringLabel,
 							Image: image,
 							Args: []string{
 								"gather-and-upload", "-v=4", "--config=/etc/insights-operator/server.yaml",
@@ -135,12 +135,13 @@ func (j *JobController) CreateGathererJob(
 
 // WaitForJobCompletion listen the Kubernetes events to check if job finished.
 func (j *JobController) WaitForJobCompletion(ctx context.Context, job *batchv1.Job) error {
-	watcherFnc := func(_ metav1.ListOptions) (apiWatch.Interface, error) {
+	watcherFnc := func(watchCtx context.Context, _ metav1.ListOptions) (apiWatch.Interface, error) {
 		return j.kubeClient.BatchV1().Jobs(insightsNamespace).
-			Watch(ctx, metav1.ListOptions{FieldSelector: fmt.Sprintf("metadata.name=%s", job.Name)})
+			Watch(watchCtx, metav1.ListOptions{FieldSelector: fmt.Sprintf("metadata.name=%s", job.Name)})
 	}
 
-	retryWatcher, err := watch.NewRetryWatcherWithContext(ctx, job.ResourceVersion, &cache.ListWatch{WatchFunc: watcherFnc})
+	retryWatcher, err := watch.NewRetryWatcherWithContext(ctx, job.ResourceVersion,
+		&cache.ListWatch{WatchFuncWithContext: watcherFnc})
 	if err != nil {
 		return err
 	}
@@ -216,7 +217,7 @@ func (j *JobController) createVolumeSource(ctx context.Context, storage insights
 func (j *JobController) createVolumeMounts(storagePath string, storage insightsv1.Storage) []corev1.VolumeMount {
 	volumeMount := []corev1.VolumeMount{
 		{
-			Name:      "archives-path",
+			Name:      archivesPathVolumeName,
 			MountPath: storagePath,
 		},
 		{
@@ -243,11 +244,16 @@ func (j *JobController) createVolumeMounts(storagePath string, storage insightsv
 	return volumeMount
 }
 
+const (
+	releaseVersionEnvVar = "RELEASE_VERSION"
+	dataGatherNameEnvVar = "DATAGATHER_NAME"
+)
+
 var envVarNames = []string{
 	"HTTP_PROXY",
 	"HTTPS_PROXY",
 	"NO_PROXY",
-	"RELEASE_VERSION",
+	releaseVersionEnvVar,
 }
 
 // createEnvVar copies selected environment variables from the Insights
@@ -267,7 +273,7 @@ func createEnvVar(dataGatherName string) []corev1.EnvVar {
 	}
 
 	envVars = append(envVars, corev1.EnvVar{
-		Name:  "DATAGATHER_NAME",
+		Name:  dataGatherNameEnvVar,
 		Value: dataGatherName,
 	})
 

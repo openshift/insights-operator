@@ -79,7 +79,7 @@ func gatherInstallPlans(ctx context.Context,
 	cont := ""
 	recs := map[string]*collectedPlan{}
 	total := 0
-	opResource := schema.GroupVersionResource{Group: "operators.coreos.com", Version: "v1alpha1", Resource: "installplans"}
+	opResource := schema.GroupVersionResource{Group: operatorsAPIGroup, Version: "v1alpha1", Resource: "installplans"}
 	config, err := utils.GetAllNamespaces(ctx, coreClient)
 	if errors.IsNotFound(err) {
 		return nil, nil

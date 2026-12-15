@@ -72,8 +72,8 @@ func gatherMachine(ctx context.Context, dynamicClient dynamic.Interface) ([]reco
 func anonymizeMachine(data *unstructured.Unstructured) *unstructured.Unstructured {
 	fieldsToAnonymize := [][]string{
 		{"spec", "providerID"},
-		{"spec", "providerSpec", "value", "placement", "availabilityZone"},
-		{"spec", "providerSpec", "value", "placement", "region"},
+		{"spec", providerSpecField, "value", "placement", availabilityZoneField},
+		{"spec", providerSpecField, "value", "placement", "region"},
 		{"metadata", "labels", "machine.openshift.io/region"},
 	}
 

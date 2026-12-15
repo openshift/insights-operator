@@ -32,17 +32,18 @@ const (
 	SCAProcessingFailureReason = "FailedToProcessSCACerts"
 )
 
-// Mapping of architecture format used by SCA API to the format used by kubernetes
-var archMapping = map[string]string{
-	"x86":     "386",
-	"x86_64":  "amd64",
-	"ppc":     "ppc",
-	"ppc64":   "ppc64",
-	"ppc64le": "ppc64le",
-	"s390":    "s390",
-	"s390x":   "s390x",
-	"ia64":    "ia64",
-	"aarch64": "arm64",
+// Mapping of architecture format used by SCA API to the format used by kubernetes.
+// It is the inverse of kubernetesArchMapping, derived from it so that the
+// architecture pairs are declared in exactly one place.
+var archMapping = invertArchMapping(kubernetesArchMapping)
+
+func invertArchMapping(mapping map[string]string) map[string]string {
+	inverted := make(map[string]string, len(mapping))
+	for k, v := range mapping {
+		inverted[v] = k
+	}
+
+	return inverted
 }
 
 // Controller holds all the required resources to be able to communicate with OCM API

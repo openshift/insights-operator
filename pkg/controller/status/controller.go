@@ -59,6 +59,14 @@ const (
 	insightsOperatorDeploymentName = "insights-operator"
 	// insightsOperatorCRName is the singleton InsightsOperator resource.
 	insightsOperatorCRName = "cluster"
+
+	// resource names and namespaces used to build the operator's related objects
+	openshiftConfigNamespace = "openshift-config"
+	serviceAccountsResource  = "serviceaccounts"
+	clusterRolesResource     = "clusterroles"
+	// insightsOperatorName is the "insights-operator" name shared by several related objects.
+	insightsOperatorName = "insights-operator"
+	rbacAPIGroup         = "rbac.authorization.k8s.io"
 )
 
 type Reported struct {
@@ -688,16 +696,16 @@ func newClusterOperator(name string, status *configv1.ClusterOperatorStatus) *co
 func relatedObjects(namespace string) []configv1.ObjectReference {
 	return []configv1.ObjectReference{
 		{Resource: "namespaces", Name: namespace},
-		{Group: "apps", Resource: "deployments", Namespace: namespace, Name: "insights-operator"},
-		{Resource: "secrets", Namespace: "openshift-config", Name: "pull-secret"},
-		{Resource: "secrets", Namespace: "openshift-config", Name: "support"},
-		{Resource: "serviceaccounts", Namespace: namespace, Name: "gather"},
-		{Resource: "serviceaccounts", Namespace: namespace, Name: "operator"},
+		{Group: "apps", Resource: "deployments", Namespace: namespace, Name: insightsOperatorName},
+		{Resource: "secrets", Namespace: openshiftConfigNamespace, Name: "pull-secret"},
+		{Resource: "secrets", Namespace: openshiftConfigNamespace, Name: "support"},
+		{Resource: serviceAccountsResource, Namespace: namespace, Name: "gather"},
+		{Resource: serviceAccountsResource, Namespace: namespace, Name: "operator"},
 		{Resource: "services", Namespace: namespace, Name: "metrics"},
 		{Resource: "configmaps", Namespace: namespace, Name: "service-ca-bundle"},
 		{Group: "operator.openshift.io", Resource: "insightsoperators", Name: "cluster"},
-		{Group: "rbac.authorization.k8s.io", Resource: "clusterroles", Name: "insights-operator"},
-		{Group: "rbac.authorization.k8s.io", Resource: "clusterroles", Name: "insights-operator-gather"},
-		{Group: "rbac.authorization.k8s.io", Resource: "clusterroles", Name: "insights-runtime-extractor-role"},
+		{Group: rbacAPIGroup, Resource: clusterRolesResource, Name: insightsOperatorName},
+		{Group: rbacAPIGroup, Resource: clusterRolesResource, Name: "insights-operator-gather"},
+		{Group: rbacAPIGroup, Resource: clusterRolesResource, Name: "insights-runtime-extractor-role"},
 	}
 }

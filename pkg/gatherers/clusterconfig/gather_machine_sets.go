@@ -48,7 +48,7 @@ func (g *Gatherer) GatherMachineSet(ctx context.Context) ([]record.Record, []err
 }
 
 func gatherMachineSet(ctx context.Context, dynamicClient dynamic.Interface) ([]record.Record, []error) {
-	gvr := schema.GroupVersionResource{Group: "machine.openshift.io", Version: "v1beta1", Resource: "machinesets"}
+	gvr := schema.GroupVersionResource{Group: machineAPIGroup, Version: "v1beta1", Resource: "machinesets"}
 	machineSets, err := dynamicClient.Resource(gvr).List(ctx, metav1.ListOptions{})
 	if errors.IsNotFound(err) {
 		return nil, nil
@@ -74,10 +74,10 @@ func gatherMachineSet(ctx context.Context, dynamicClient dynamic.Interface) ([]r
 
 func anonymizeMachineset(data *unstructured.Unstructured) *unstructured.Unstructured {
 	fieldsToAnonymize := [][]string{
-		{"spec", "template", "spec", "providerSpec", "value", "projectID"},
-		{"spec", "template", "spec", "providerSpec", "value", "region"},
-		{"spec", "template", "spec", "providerSpec", "value", "placement", "availabilityZone"},
-		{"spec", "template", "spec", "providerSpec", "value", "placement", "region"},
+		{"spec", "template", "spec", providerSpecField, "value", "projectID"},
+		{"spec", "template", "spec", providerSpecField, "value", "region"},
+		{"spec", "template", "spec", providerSpecField, "value", "placement", availabilityZoneField},
+		{"spec", "template", "spec", providerSpecField, "value", "placement", "region"},
 	}
 
 	for _, fieldToAnonymize := range fieldsToAnonymize {

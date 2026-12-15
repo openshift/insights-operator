@@ -32,6 +32,44 @@ import (
 	kubefake "k8s.io/client-go/kubernetes/fake"
 )
 
+const (
+	testReportURI = "https://test.report.endpoint.tech.preview.uri/cluster/" +
+		testClusterID + "/requestID/" + testRequestID
+	mockCustomPeriodGathererNoPeriod = "mock_custom_period_gatherer_no_period"
+	existingOperatorImage            = "quay.io/openshift/insights-operator:existing"
+	latestOperatorImage              = "quay.io/openshift/insights-operator:latest"
+	testErrorMessageLong             = "This is a test error message"
+	loremIpsumLong                   = "lorem-ipsum bla bla test"
+	http404Message                   = "Receive HTTP 404 response"
+	testDataGatherJobName            = "test-data-gather-job"
+	testErrorMessage                 = "test error message"
+	nonHTTP200Reason                 = "NonHttp200Response"
+	clusterConfigFoo1                = "clusterconfig/foo1"
+	clusterConfigBar                 = "clusterconfig/bar"
+	clusterConfigFoo                 = "clusterconfig/foo"
+	testDataGatherName               = "test-data-gather"
+	validationFailedMessage          = "Validation failed"
+	insightsOperatorName             = "insights-operator"
+	testClusterID                    = "test-cluster-id"
+	testRequestID                    = "test-request-id"
+	gathererFailedMessage            = "Gatherer failed"
+	testNamespaceName                = "test-namespace"
+	notAuthorizedReason              = "NotAuthorized"
+	mockGathererName                 = "mock_gatherer"
+	fooGathererName                  = "foo_gatherer"
+	healthCheckABC                   = "healtheck ABC"
+	healthCheckXYZ                   = "healtheck XYZ"
+	notAvailableReason               = "NotAvailable"
+	loremIpsum                       = "lorem-ipsum"
+	asExpectedReason                 = "AsExpected"
+	testReason                       = "TestReason"
+	invalidReason                    = "Invalid"
+	insightsName                     = "insights"
+	clusterName                      = "cluster"
+	testDGName                       = "test-dg"
+	fooName                          = "foo"
+)
+
 func Test_Controller_CustomPeriodGatherer(t *testing.T) {
 	c, mockRecorder, err := getMocksForPeriodicTest([]gatherers.Interface{
 		&gather.MockGatherer{},
@@ -246,7 +284,7 @@ func TestCreateNewDataGatherCR(t *testing.T) {
 			},
 			expected: insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					GenerateName: "periodic-gathering-",
+					GenerateName: periodicGatheringPrefix,
 				},
 				Spec: insightsv1.DataGatherSpec{
 					Gatherers: insightsv1.Gatherers{
@@ -263,11 +301,11 @@ func TestCreateNewDataGatherCR(t *testing.T) {
 				Custom: configv1.Custom{
 					Configs: []configv1.GathererConfig{
 						{
-							Name:  "clusterconfig/foo",
+							Name:  clusterConfigFoo,
 							State: configv1.GathererStateDisabled,
 						},
 						{
-							Name:  "clusterconfig/bar",
+							Name:  clusterConfigBar,
 							State: configv1.GathererStateDisabled,
 						},
 						{
@@ -279,7 +317,7 @@ func TestCreateNewDataGatherCR(t *testing.T) {
 			},
 			expected: insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					GenerateName: "periodic-gathering-",
+					GenerateName: periodicGatheringPrefix,
 				},
 				Spec: insightsv1.DataGatherSpec{
 					DataPolicy: []insightsv1.DataPolicyOption{
@@ -290,11 +328,11 @@ func TestCreateNewDataGatherCR(t *testing.T) {
 						Custom: insightsv1.Custom{
 							Configs: []insightsv1.GathererConfig{
 								{
-									Name:  "clusterconfig/foo",
+									Name:  clusterConfigFoo,
 									State: insightsv1.GathererStateDisabled,
 								},
 								{
-									Name:  "clusterconfig/bar",
+									Name:  clusterConfigBar,
 									State: insightsv1.GathererStateDisabled,
 								},
 								{
@@ -349,13 +387,13 @@ func TestUpdateNewDataGatherCRStatus(t *testing.T) {
 			name: "plain DataGather with no status",
 			testedDataGather: &insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "test-data-gather",
+					Name: testDataGatherName,
 				},
 			},
 			testJob: &batchv1.Job{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "test-data-gather-job",
-					Namespace: "test-namespace",
+					Name:      testDataGatherJobName,
+					Namespace: testNamespaceName,
 				},
 			},
 			expectedDataRecordedCon: metav1.Condition{
@@ -385,8 +423,8 @@ func TestUpdateNewDataGatherCRStatus(t *testing.T) {
 			expectedObjectReference: insightsv1.ObjectReference{
 				Group:     ptr.To("batch"),
 				Resource:  "job",
-				Name:      "test-data-gather-job",
-				Namespace: "test-namespace",
+				Name:      testDataGatherJobName,
+				Namespace: testNamespaceName,
 			},
 		},
 	}
@@ -440,13 +478,13 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 		{
 			name: "Basic copy status test",
 			testedDataGather: insightsv1.DataGather{
-				ObjectMeta: metav1.ObjectMeta{Name: "foo"},
+				ObjectMeta: metav1.ObjectMeta{Name: fooName},
 				Status: insightsv1.DataGatherStatus{
 					StartTime:  metav1.Date(2020, 5, 13, 2, 30, 0, 0, time.UTC),
 					FinishTime: metav1.Date(2020, 5, 13, 2, 56, 54, 0, time.UTC),
 					Gatherers: []insightsv1.GathererStatus{
 						{
-							Name: "clusterconfig/foo1",
+							Name: clusterConfigFoo1,
 							Conditions: []metav1.Condition{
 								{
 									Type:               status.DataGatheredCondition,
@@ -457,13 +495,13 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 							},
 						},
 						{
-							Name: "clusterconfig/bar",
+							Name: clusterConfigBar,
 							Conditions: []metav1.Condition{
 								{
 									Type:               status.DataGatheredCondition,
 									Status:             metav1.ConditionTrue,
 									Reason:             status.GatherErrorReason,
-									Message:            "Gatherer failed",
+									Message:            gathererFailedMessage,
 									LastTransitionTime: metav1.Date(2020, 5, 13, 2, 36, 5, 0, time.UTC),
 								},
 							},
@@ -484,7 +522,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 			},
 			testedInsightsOperator: operatorv1.InsightsOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "cluster",
+					Name: clusterName,
 				},
 				Status: operatorv1.InsightsOperatorStatus{
 					GatherStatus: operatorv1.GatherStatus{
@@ -492,7 +530,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 						LastGatherDuration: metav1.Duration{Duration: 5 * time.Minute},
 						Gatherers: []operatorv1.GathererStatus{
 							{
-								Name: "clusterconfig/foo1",
+								Name: clusterConfigFoo1,
 								Conditions: []metav1.Condition{
 									{
 										Type:               status.DataGatheredCondition,
@@ -508,7 +546,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 			},
 			expected: &operatorv1.InsightsOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "cluster",
+					Name: clusterName,
 				},
 				Status: operatorv1.InsightsOperatorStatus{
 					GatherStatus: operatorv1.GatherStatus{
@@ -518,7 +556,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 						},
 						Gatherers: []operatorv1.GathererStatus{
 							{
-								Name: "clusterconfig/foo1",
+								Name: clusterConfigFoo1,
 								Conditions: []metav1.Condition{
 									{
 										Type:               status.DataGatheredCondition,
@@ -529,13 +567,13 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 								},
 							},
 							{
-								Name: "clusterconfig/bar",
+								Name: clusterConfigBar,
 								Conditions: []metav1.Condition{
 									{
 										Type:               status.DataGatheredCondition,
 										Status:             metav1.ConditionTrue,
 										Reason:             status.GatherErrorReason,
-										Message:            "Gatherer failed",
+										Message:            gathererFailedMessage,
 										LastTransitionTime: metav1.Date(2020, 5, 13, 2, 36, 5, 0, time.UTC),
 									},
 								},
@@ -559,13 +597,13 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 		{
 			name: "InsightsReport attribute is updated when copying",
 			testedDataGather: insightsv1.DataGather{
-				ObjectMeta: metav1.ObjectMeta{Name: "foo"},
+				ObjectMeta: metav1.ObjectMeta{Name: fooName},
 				Status: insightsv1.DataGatherStatus{
 					StartTime:  metav1.Date(2020, 5, 13, 2, 30, 0, 0, time.UTC),
 					FinishTime: metav1.Date(2020, 5, 13, 2, 56, 54, 0, time.UTC),
 					Gatherers: []insightsv1.GathererStatus{
 						{
-							Name: "clusterconfig/foo1",
+							Name: clusterConfigFoo1,
 							Conditions: []metav1.Condition{
 								{
 									Type:               status.DataGatheredCondition,
@@ -580,12 +618,12 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 						DownloadedTime: metav1.Date(2020, 5, 13, 2, 40, 0, 0, time.UTC),
 						HealthChecks: []insightsv1.HealthCheck{
 							{
-								Description: "healtheck ABC",
+								Description: healthCheckABC,
 								TotalRisk:   insightsv1.TotalRiskLow,
 								AdvisorURI:  "test-uri",
 							},
 							{
-								Description: "healtheck XYZ",
+								Description: healthCheckXYZ,
 								TotalRisk:   insightsv1.TotalRiskModerate,
 								AdvisorURI:  "test-uri-1",
 							},
@@ -595,7 +633,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 			},
 			testedInsightsOperator: operatorv1.InsightsOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "cluster",
+					Name: clusterName,
 				},
 				Status: operatorv1.InsightsOperatorStatus{
 					InsightsReport: operatorv1.InsightsReport{},
@@ -604,7 +642,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 						LastGatherDuration: metav1.Duration{Duration: 5 * time.Minute},
 						Gatherers: []operatorv1.GathererStatus{
 							{
-								Name: "clusterconfig/foo1",
+								Name: clusterConfigFoo1,
 								Conditions: []metav1.Condition{
 									{
 										Type:               status.DataGatheredCondition,
@@ -620,20 +658,20 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 			},
 			expected: &operatorv1.InsightsOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "cluster",
+					Name: clusterName,
 				},
 				Status: operatorv1.InsightsOperatorStatus{
 					InsightsReport: operatorv1.InsightsReport{
 						DownloadedAt: metav1.Date(2020, 5, 13, 2, 40, 0, 0, time.UTC),
 						HealthChecks: []operatorv1.HealthCheck{
 							{
-								Description: "healtheck ABC",
+								Description: healthCheckABC,
 								TotalRisk:   1,
 								State:       operatorv1.HealthCheckEnabled,
 								AdvisorURI:  "test-uri",
 							},
 							{
-								Description: "healtheck XYZ",
+								Description: healthCheckXYZ,
 								TotalRisk:   2,
 								State:       operatorv1.HealthCheckEnabled,
 								AdvisorURI:  "test-uri-1",
@@ -647,7 +685,7 @@ func TestCopyDataGatherStatusToOperatorStatus(t *testing.T) {
 						},
 						Gatherers: []operatorv1.GathererStatus{
 							{
-								Name: "clusterconfig/foo1",
+								Name: clusterConfigFoo1,
 								Conditions: []metav1.Condition{
 									{
 										Type:               status.DataGatheredCondition,
@@ -696,11 +734,11 @@ func TestCreateDataGatherAttributeValues(t *testing.T) {
 					Custom: configv1.Custom{
 						Configs: []configv1.GathererConfig{
 							{
-								Name:  "mock_gatherer",
+								Name:  mockGathererName,
 								State: configv1.GathererStateDisabled,
 							},
 							{
-								Name:  "foo_gatherer",
+								Name:  fooGathererName,
 								State: configv1.GathererStateDisabled,
 							},
 						},
@@ -719,11 +757,11 @@ func TestCreateDataGatherAttributeValues(t *testing.T) {
 				Custom: insightsv1.Custom{
 					Configs: []insightsv1.GathererConfig{
 						{
-							Name:  "mock_gatherer",
+							Name:  mockGathererName,
 							State: insightsv1.GathererStateDisabled,
 						},
 						{
-							Name:  "foo_gatherer",
+							Name:  fooGathererName,
 							State: insightsv1.GathererStateDisabled,
 						},
 					},
@@ -739,11 +777,11 @@ func TestCreateDataGatherAttributeValues(t *testing.T) {
 					Custom: configv1.Custom{
 						Configs: []configv1.GathererConfig{
 							{
-								Name:  "clusterconfig/bar",
+								Name:  clusterConfigBar,
 								State: configv1.GathererStateDisabled,
 							},
 							{
-								Name:  "mock_custom_period_gatherer_no_period",
+								Name:  mockCustomPeriodGathererNoPeriod,
 								State: configv1.GathererStateDisabled,
 							},
 						},
@@ -760,11 +798,11 @@ func TestCreateDataGatherAttributeValues(t *testing.T) {
 				Custom: insightsv1.Custom{
 					Configs: []insightsv1.GathererConfig{
 						{
-							Name:  "clusterconfig/bar",
+							Name:  clusterConfigBar,
 							State: insightsv1.GathererStateDisabled,
 						},
 						{
-							Name:  "mock_custom_period_gatherer_no_period",
+							Name:  mockCustomPeriodGathererNoPeriod,
 							State: insightsv1.GathererStateDisabled,
 						},
 					},
@@ -871,7 +909,7 @@ func TestGetInsightsImage(t *testing.T) {
 			name: "Successful image get",
 			testDeployment: appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{
@@ -894,7 +932,7 @@ func TestGetInsightsImage(t *testing.T) {
 			name: "Empty deployment spec",
 			testDeployment: appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{},
@@ -906,7 +944,7 @@ func TestGetInsightsImage(t *testing.T) {
 			name: "Multiple containers - first container image is returned",
 			testDeployment: appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{
@@ -1079,8 +1117,8 @@ func TestWasDataUploaded(t *testing.T) {
 						{
 							Type:    status.DataUploaded,
 							Status:  metav1.ConditionFalse,
-							Reason:  "NotAuthorized",
-							Message: "test error message",
+							Reason:  notAuthorizedReason,
+							Message: testErrorMessage,
 						},
 					},
 				},
@@ -1089,15 +1127,15 @@ func TestWasDataUploaded(t *testing.T) {
 				Operation: controllerstatus.Uploading,
 				Healthy:   false,
 				Count:     5,
-				Reason:    "NotAuthorized",
-				Message:   "test error message",
+				Reason:    notAuthorizedReason,
+				Message:   testErrorMessage,
 			},
 		},
 		{
 			name: "Data gather missing DataUploaded condition",
 			testedDataGather: &insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "test-dg",
+					Name: testDGName,
 				},
 				Status: insightsv1.DataGatherStatus{
 					Conditions: []metav1.Condition{
@@ -1105,7 +1143,7 @@ func TestWasDataUploaded(t *testing.T) {
 							Type:    status.DataRecorded,
 							Status:  metav1.ConditionFalse,
 							Reason:  "ERROR",
-							Message: "test error message",
+							Message: testErrorMessage,
 						},
 					},
 				},
@@ -1189,39 +1227,39 @@ func TestUpdateInsightsReportInDataGather(t *testing.T) {
 			name: "DataGather is updated with active recommendations",
 			dataGatherToUpdate: &insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "test-data-gather",
+					Name: testDataGatherName,
 				},
 			},
 			analysisReport: &types.InsightsAnalysisReport{
 				DownloadedAt: metav1.Date(2022, 11, 24, 5, 40, 0, 0, time.UTC),
-				ClusterID:    "test-cluster-id",
+				ClusterID:    testClusterID,
 				Recommendations: []types.Recommendation{
 					{
 						ErrorKey:    "test-error-key-1",
-						Description: "lorem-ipsum",
+						Description: loremIpsum,
 						TotalRisk:   1,
 						RuleFQDN:    "test.fqdn.key1",
 					},
 					{
 						ErrorKey:    "test-error-key-2",
-						Description: "lorem-ipsum bla bla test",
+						Description: loremIpsumLong,
 						TotalRisk:   4,
 						RuleFQDN:    "test.fqdn.key2",
 					},
 				},
-				RequestID: "test-request-id",
+				RequestID: testRequestID,
 			},
 			expectedInsightsReport: insightsv1.InsightsReport{
 				DownloadedTime: metav1.Date(2022, 11, 24, 5, 40, 0, 0, time.UTC),
-				URI:            "https://test.report.endpoint.tech.preview.uri/cluster/test-cluster-id/requestID/test-request-id",
+				URI:            testReportURI,
 				HealthChecks: []insightsv1.HealthCheck{
 					{
-						Description: "lorem-ipsum",
+						Description: loremIpsum,
 						TotalRisk:   insightsv1.TotalRiskLow,
 						AdvisorURI:  "https://console.redhat.com/openshift/insights/advisor/clusters/test-cluster-id?first=test.fqdn.key1%7Ctest-error-key-1",
 					},
 					{
-						Description: "lorem-ipsum bla bla test",
+						Description: loremIpsumLong,
 						TotalRisk:   insightsv1.TotalRiskCritical,
 						AdvisorURI:  "https://console.redhat.com/openshift/insights/advisor/clusters/test-cluster-id?first=test.fqdn.key2%7Ctest-error-key-2",
 					},
@@ -1232,18 +1270,18 @@ func TestUpdateInsightsReportInDataGather(t *testing.T) {
 			name: "No active recommendations",
 			dataGatherToUpdate: &insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "test-data-gather",
+					Name: testDataGatherName,
 				},
 			},
 			analysisReport: &types.InsightsAnalysisReport{
 				DownloadedAt:    metav1.Date(2022, 11, 24, 5, 40, 0, 0, time.UTC),
-				ClusterID:       "test-cluster-id",
+				ClusterID:       testClusterID,
 				Recommendations: []types.Recommendation{},
-				RequestID:       "test-request-id",
+				RequestID:       testRequestID,
 			},
 			expectedInsightsReport: insightsv1.InsightsReport{
 				DownloadedTime: metav1.Date(2022, 11, 24, 5, 40, 0, 0, time.UTC),
-				URI:            "https://test.report.endpoint.tech.preview.uri/cluster/test-cluster-id/requestID/test-request-id",
+				URI:            testReportURI,
 			},
 		},
 	}
@@ -1289,15 +1327,15 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:    string(status.RemoteConfigurationAvailable),
 							Status:  metav1.ConditionFalse,
-							Reason:  "TestReason",
-							Message: "This is a test error message",
+							Reason:  testReason,
+							Message: testErrorMessageLong,
 						},
 					},
 				},
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1332,8 +1370,8 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 				{
 					Type:    status.RemoteConfigurationAvailable,
 					Status:  configv1.ConditionFalse,
-					Reason:  "TestReason",
-					Message: "This is a test error message",
+					Reason:  testReason,
+					Message: testErrorMessageLong,
 				},
 				{
 					Type:   status.RemoteConfigurationValid,
@@ -1359,7 +1397,7 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1406,19 +1444,19 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:   string(status.RemoteConfigurationAvailable),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 						{
 							Type:   string(status.RemoteConfigurationValid),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1445,12 +1483,12 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 				{
 					Type:   status.RemoteConfigurationAvailable,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 				{
 					Type:   status.RemoteConfigurationValid,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 			},
 		},
@@ -1466,19 +1504,19 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:   string(status.RemoteConfigurationAvailable),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 						{
 							Type:   string(status.RemoteConfigurationValid),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1493,12 +1531,12 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:   status.RemoteConfigurationAvailable,
 							Status: configv1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 						{
 							Type:   status.RemoteConfigurationValid,
 							Status: configv1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
@@ -1515,12 +1553,12 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 				{
 					Type:   status.RemoteConfigurationAvailable,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 				{
 					Type:   status.RemoteConfigurationValid,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 			},
 		},
@@ -1536,19 +1574,19 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:   string(status.RemoteConfigurationAvailable),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 						{
 							Type:   string(status.RemoteConfigurationValid),
 							Status: metav1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1563,13 +1601,13 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:    status.RemoteConfigurationAvailable,
 							Status:  configv1.ConditionFalse,
-							Reason:  "NotAvailable",
+							Reason:  notAvailableReason,
 							Message: "This is a unvailable error message",
 						},
 						{
 							Type:    status.RemoteConfigurationValid,
 							Status:  configv1.ConditionFalse,
-							Reason:  "Invalid",
+							Reason:  invalidReason,
 							Message: "This is a invalid error message",
 						},
 					},
@@ -1587,12 +1625,12 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 				{
 					Type:   status.RemoteConfigurationAvailable,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 				{
 					Type:   status.RemoteConfigurationValid,
 					Status: configv1.ConditionTrue,
-					Reason: "AsExpected",
+					Reason: asExpectedReason,
 				},
 			},
 		},
@@ -1608,21 +1646,21 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:    string(status.RemoteConfigurationAvailable),
 							Status:  metav1.ConditionFalse,
-							Reason:  "NonHttp200Response",
-							Message: "Receive HTTP 404 response",
+							Reason:  nonHTTP200Reason,
+							Message: http404Message,
 						},
 						{
 							Type:    string(status.RemoteConfigurationValid),
 							Status:  metav1.ConditionFalse,
-							Reason:  "Invalid",
-							Message: "Validation failed",
+							Reason:  invalidReason,
+							Message: validationFailedMessage,
 						},
 					},
 				},
 			},
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
@@ -1637,7 +1675,7 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 						{
 							Type:    status.RemoteConfigurationAvailable,
 							Status:  configv1.ConditionFalse,
-							Reason:  "NotAvailable",
+							Reason:  notAvailableReason,
 							Message: "Cannot connect",
 						},
 						{
@@ -1661,14 +1699,14 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 				{
 					Type:    status.RemoteConfigurationAvailable,
 					Status:  configv1.ConditionFalse,
-					Reason:  "NonHttp200Response",
-					Message: "Receive HTTP 404 response",
+					Reason:  nonHTTP200Reason,
+					Message: http404Message,
 				},
 				{
 					Type:    status.RemoteConfigurationValid,
 					Status:  configv1.ConditionFalse,
-					Reason:  "Invalid",
-					Message: "Validation failed",
+					Reason:  invalidReason,
+					Message: validationFailedMessage,
 				},
 			},
 		},
@@ -1681,7 +1719,7 @@ func TestUpdateClusterOperatorConditions(t *testing.T) {
 			mockController := NewWithTechPreview(nil, nil, nil, nil, nil, nil, nil, configCli.ConfigV1(), nil, nil)
 			err := mockController.updateStatusBasedOnDataGatherCondition(ctx, &tt.dataGatherCR)
 			assert.Equal(t, tt.expectedErr, err)
-			insightsCO, err := configCli.ConfigV1().ClusterOperators().Get(ctx, "insights", metav1.GetOptions{})
+			insightsCO, err := configCli.ConfigV1().ClusterOperators().Get(ctx, insightsName, metav1.GetOptions{})
 			assert.NoError(t, err)
 			assert.Equal(t, tt.expectedConditions, insightsCO.Status.Conditions)
 		})
@@ -1710,7 +1748,7 @@ func TestSetRemoteConfigConditionsWhenDisabled(t *testing.T) {
 			name: "Insights clusteroperator conditions are empty",
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{},
 			},
@@ -1721,20 +1759,20 @@ func TestSetRemoteConfigConditionsWhenDisabled(t *testing.T) {
 			but remote configuration conditions don't exist`,
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
 						{
 							Type:    configv1.OperatorAvailable,
 							Status:  configv1.ConditionTrue,
-							Reason:  "AsExpected",
+							Reason:  asExpectedReason,
 							Message: "",
 						},
 						{
 							Type:   configv1.OperatorDegraded,
 							Status: configv1.ConditionFalse,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
@@ -1745,31 +1783,31 @@ func TestSetRemoteConfigConditionsWhenDisabled(t *testing.T) {
 			name: `Remote Configuration conditions are updated as expected`,
 			insightsClusterOp: configv1.ClusterOperator{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "insights",
+					Name: insightsName,
 				},
 				Status: configv1.ClusterOperatorStatus{
 					Conditions: []configv1.ClusterOperatorStatusCondition{
 						{
 							Type:    configv1.OperatorAvailable,
 							Status:  configv1.ConditionTrue,
-							Reason:  "AsExpected",
+							Reason:  asExpectedReason,
 							Message: "",
 						},
 						{
 							Type:   configv1.OperatorDegraded,
 							Status: configv1.ConditionFalse,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 						{
 							Type:    status.RemoteConfigurationAvailable,
 							Status:  configv1.ConditionTrue,
-							Reason:  "AsExpected",
+							Reason:  asExpectedReason,
 							Message: "",
 						},
 						{
 							Type:   status.RemoteConfigurationValid,
 							Status: configv1.ConditionTrue,
-							Reason: "AsExpected",
+							Reason: asExpectedReason,
 						},
 					},
 				},
@@ -1786,7 +1824,7 @@ func TestSetRemoteConfigConditionsWhenDisabled(t *testing.T) {
 			err := mockController.setRemoteConfigConditionsWhenDisabled(ctx)
 			assert.NoError(t, err)
 
-			insightsCO, err := configCli.ConfigV1().ClusterOperators().Get(ctx, "insights", metav1.GetOptions{})
+			insightsCO, err := configCli.ConfigV1().ClusterOperators().Get(ctx, insightsName, metav1.GetOptions{})
 			assert.NoError(t, err)
 			assert.Len(t, insightsCO.Status.Conditions, tt.expectedLenghtOfUpdatedConditions)
 			actualRCA := getConditionByType(insightsCO.Status.Conditions, status.RemoteConfigurationAvailable)
@@ -1841,7 +1879,7 @@ func TestGetDataGatherCR(t *testing.T) {
 			name: "Successful retrieval with no conditions and image not set",
 			dataGather: &insightsv1.DataGather{
 				ObjectMeta: metav1.ObjectMeta{
-					Name: "test-dg",
+					Name: testDGName,
 				},
 				Status: insightsv1.DataGatherStatus{
 					Conditions: []metav1.Condition{},
@@ -1849,7 +1887,7 @@ func TestGetDataGatherCR(t *testing.T) {
 			},
 			deployment: &appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{
@@ -1857,8 +1895,8 @@ func TestGetDataGatherCR(t *testing.T) {
 						Spec: v1.PodSpec{
 							Containers: []v1.Container{
 								{
-									Name:  "insights-operator",
-									Image: "quay.io/openshift/insights-operator:latest",
+									Name:  insightsOperatorName,
+									Image: latestOperatorImage,
 								},
 							},
 						},
@@ -1866,7 +1904,7 @@ func TestGetDataGatherCR(t *testing.T) {
 				},
 			},
 			controllerImage: "",
-			expectedImage:   "quay.io/openshift/insights-operator:latest",
+			expectedImage:   latestOperatorImage,
 			expectedError:   "",
 			expectNilResult: false,
 		},
@@ -1882,7 +1920,7 @@ func TestGetDataGatherCR(t *testing.T) {
 			},
 			deployment: &appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{
@@ -1890,7 +1928,7 @@ func TestGetDataGatherCR(t *testing.T) {
 						Spec: v1.PodSpec{
 							Containers: []v1.Container{
 								{
-									Name:  "insights-operator",
+									Name:  insightsOperatorName,
 									Image: "quay.io/openshift/insights-operator:v2",
 								},
 							},
@@ -1898,8 +1936,8 @@ func TestGetDataGatherCR(t *testing.T) {
 					},
 				},
 			},
-			controllerImage: "quay.io/openshift/insights-operator:existing",
-			expectedImage:   "quay.io/openshift/insights-operator:existing",
+			controllerImage: existingOperatorImage,
+			expectedImage:   existingOperatorImage,
 			expectedError:   "",
 			expectNilResult: false,
 		},
@@ -1921,7 +1959,7 @@ func TestGetDataGatherCR(t *testing.T) {
 			},
 			deployment: &appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{
@@ -1929,8 +1967,8 @@ func TestGetDataGatherCR(t *testing.T) {
 						Spec: v1.PodSpec{
 							Containers: []v1.Container{
 								{
-									Name:  "insights-operator",
-									Image: "quay.io/openshift/insights-operator:latest",
+									Name:  insightsOperatorName,
+									Image: latestOperatorImage,
 								},
 							},
 						},
@@ -1954,7 +1992,7 @@ func TestGetDataGatherCR(t *testing.T) {
 			},
 			deployment: &appsv1.Deployment{
 				ObjectMeta: metav1.ObjectMeta{
-					Name:      "insights-operator",
+					Name:      insightsOperatorName,
 					Namespace: insightsNamespace,
 				},
 				Spec: appsv1.DeploymentSpec{},

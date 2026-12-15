@@ -73,7 +73,7 @@ func gatherSAPPods(ctx context.Context,
 	dynamicClient dynamic.Interface,
 	coreClient corev1client.CoreV1Interface,
 	jobsClient batchv1client.BatchV1Interface) ([]record.Record, []error) {
-	datahubsResource := schema.GroupVersionResource{Group: "installers.datahub.sap.com", Version: "v1alpha1", Resource: "datahubs"}
+	datahubsResource := schema.GroupVersionResource{Group: datahubAPIGroup, Version: "v1alpha1", Resource: "datahubs"}
 
 	datahubsList, err := dynamicClient.Resource(datahubsResource).List(ctx, metav1.ListOptions{})
 	if errors.IsNotFound(err) {

@@ -470,7 +470,7 @@ func isOperatorConditionAvailable(c *configv1.ClusterOperatorStatusCondition) bo
 func namespacesForOperator(operator *configv1.ClusterOperator) []string {
 	var ns []string
 	for _, ref := range operator.Status.RelatedObjects {
-		if ref.Resource == "namespaces" {
+		if ref.Resource == namespacesField {
 			ns = append(ns, ref.Name)
 		}
 	}

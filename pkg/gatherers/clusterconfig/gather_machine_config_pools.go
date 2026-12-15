@@ -47,7 +47,7 @@ func (g *Gatherer) GatherMachineConfigPool(ctx context.Context) ([]record.Record
 }
 
 func gatherMachineConfigPool(ctx context.Context, dynamicClient dynamic.Interface) ([]record.Record, []error) {
-	mcp := schema.GroupVersionResource{Group: "machineconfiguration.openshift.io", Version: "v1", Resource: "machineconfigpools"}
+	mcp := schema.GroupVersionResource{Group: machineConfigAPIGroup, Version: "v1", Resource: "machineconfigpools"}
 	machineCPs, err := dynamicClient.Resource(mcp).List(ctx, metav1.ListOptions{})
 	if errors.IsNotFound(err) {
 		return nil, nil

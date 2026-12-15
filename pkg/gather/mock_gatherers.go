@@ -9,6 +9,12 @@ import (
 	"github.com/openshift/insights-operator/pkg/record"
 )
 
+// Gathering function names used by the mock gatherers.
+const (
+	someFieldFunctionName         = "some_field"
+	shouldBeProcessedFunctionName = "should_be_processed"
+)
+
 // MockGatherer is a mock gatherer collecting some fake data
 type MockGatherer struct {
 	SomeField string
@@ -23,7 +29,7 @@ func (g *MockGatherer) GetGatheringFunctions(context.Context) (map[string]gather
 				return g.GatherName(ctx)
 			},
 		},
-		"some_field": {
+		someFieldFunctionName: {
 			Run: func(ctx context.Context) ([]record.Record, []error) {
 				return g.GatherSomeField(ctx)
 			},
@@ -58,7 +64,7 @@ func (g *MockGatherer) GatherName(context.Context) ([]record.Record, []error) {
 func (g *MockGatherer) GatherSomeField(context.Context) ([]record.Record, []error) {
 	return []record.Record{
 		{
-			Name: "some_field",
+			Name: someFieldFunctionName,
 			Item: record.JSONMarshaller{Object: g.SomeField},
 		},
 	}, nil
@@ -144,7 +150,7 @@ func (*MockCustomPeriodGathererNoPeriod) GetName() string {
 
 func (g *MockCustomPeriodGathererNoPeriod) GetGatheringFunctions(context.Context) (map[string]gatherers.GatheringClosure, error) {
 	return map[string]gatherers.GatheringClosure{
-		"should_be_processed": {
+		shouldBeProcessedFunctionName: {
 			Run: func(ctx context.Context) ([]record.Record, []error) {
 				return g.GatherShouldBeProcessed(ctx)
 			},
@@ -164,7 +170,7 @@ func (g *MockCustomPeriodGathererNoPeriod) UpdateLastProcessingTime() {
 func (g *MockCustomPeriodGathererNoPeriod) GatherShouldBeProcessed(context.Context) ([]record.Record, []error) {
 	return []record.Record{
 		{
-			Name: "should_be_processed",
+			Name: shouldBeProcessedFunctionName,
 			Item: record.JSONMarshaller{Object: g.ShouldBeProcessed},
 		},
 	}, nil

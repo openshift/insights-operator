@@ -46,7 +46,7 @@ func (g *Gatherer) GatherContainerRuntimeConfig(ctx context.Context) ([]record.R
 }
 
 func gatherContainerRuntimeConfig(ctx context.Context, dynamicClient dynamic.Interface) ([]record.Record, []error) {
-	crc := schema.GroupVersionResource{Group: "machineconfiguration.openshift.io", Version: "v1", Resource: "containerruntimeconfigs"}
+	crc := schema.GroupVersionResource{Group: machineConfigAPIGroup, Version: "v1", Resource: "containerruntimeconfigs"}
 	containerRCs, err := dynamicClient.Resource(crc).List(ctx, metav1.ListOptions{})
 	if errors.IsNotFound(err) {
 		return nil, nil
