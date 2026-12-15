@@ -36,6 +36,7 @@ type DataReportingSerialized struct {
 	ProcessingStatusEndpoint    string      `json:"processingStatusEndpoint,omitempty"`
 	Obfuscation                 Obfuscation `json:"obfuscation,omitempty"`
 	DisableRuntimeExtractor     string      `json:"disableRuntimeExtractor,omitempty"`
+	RunOnControlPlane           string      `json:"runOnControlPlane,omitempty"`
 	CACert                      string      `json:"CACert,omitempty"`
 }
 
@@ -86,6 +87,7 @@ type DataReporting struct {
 	ProcessingStatusEndpoint    string
 	Obfuscation                 Obfuscation
 	DisableRuntimeExtractor     bool
+	RunOnControlPlane           bool
 	CACert                      []byte
 }
 

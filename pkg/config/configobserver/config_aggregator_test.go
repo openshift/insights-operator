@@ -76,6 +76,7 @@ dataReporting:
   processingStatusEndpoint: https://overriden.status/endpoint
   downloadEndpointTechPreview: https://overriden.downloadtechpreview/endpoint
   disableRuntimeExtractor: true
+  runOnControlPlane: true
   obfuscation:
   - workload_names
   CACert: "custom-ca-cert-data"
@@ -120,6 +121,7 @@ clusterTransfer:
 					DownloadEndpointTechPreview: "https://overriden.downloadtechpreview/endpoint",
 					Obfuscation:                 config.Obfuscation{config.Networking, config.WorkloadNames},
 					DisableRuntimeExtractor:     true,
+					RunOnControlPlane:           true,
 					CACert:                      []byte("custom-ca-cert-data"),
 				},
 				Alerting: config.Alerting{
@@ -312,6 +314,7 @@ dataReporting:
   processingStatusEndpoint: https://overriden.status/endpoint
   downloadEndpointTechPreview: https://overriden.downloadtechpreview/endpoint
   disableRuntimeExtractor: true
+  runOnControlPlane: true
   obfuscation:
   - workload_names
   CACert: "custom-ca-cert-data"
@@ -364,6 +367,7 @@ proxy:
 					ConditionalGathererEndpoint: "https://overriden.conditional/endpoint",
 					Obfuscation:                 config.Obfuscation{config.Networking, config.WorkloadNames},
 					DisableRuntimeExtractor:     true,
+					RunOnControlPlane:           true,
 					CACert:                      []byte("custom-ca-cert-data"),
 				},
 				Alerting: config.Alerting{

@@ -35,9 +35,15 @@ func NewJobController(kubeClient kubernetes.Interface) *JobController {
 }
 
 // CreateGathererJob creates a new Kubernetes Job with provided image, volume mount path used for storing data archives and name
-// derived from the provided data gather name
+// derived from the provided data gather name. The provided nodeSelector and tolerations (when non-nil, typically copied
+// from the operator's own deployment) are set on the job pod, so it can be scheduled on the same nodes as the operator.
 func (j *JobController) CreateGathererJob(
-	ctx context.Context, image string, dataReporting *config.DataReporting, dataGather *insightsv1.DataGather,
+	ctx context.Context,
+	image string,
+	dataReporting *config.DataReporting,
+	dataGather *insightsv1.DataGather,
+	nodeSelector map[string]string,
+	tolerations []corev1.Toleration,
 ) (*batchv1.Job, error) {
 	storage := dataGather.Spec.Storage
 
@@ -67,6 +73,8 @@ func (j *JobController) CreateGathererJob(
 				},
 				Spec: corev1.PodSpec{
 					PriorityClassName:  "openshift-user-critical",
+					NodeSelector:       nodeSelector,
+					Tolerations:        tolerations,
 					RestartPolicy:      corev1.RestartPolicyNever,
 					ServiceAccountName: "operator",
 					SecurityContext: &corev1.PodSecurityContext{

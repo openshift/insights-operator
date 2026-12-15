@@ -18,6 +18,7 @@ dataReporting:
     conditionalGathererEndpoint: https://console.redhat.com/api/gathering/gathering_rules
     obfuscation: [workload_names networking]
     disableRuntimeExtractor: false
+    runOnControlPlane: false
 sca:
     disabled: false
     endpoint: https://api.openshift.com/api/accounts_mgmt/v1/entitlement_certificates
@@ -54,6 +55,7 @@ The `support` secret provides following configuration attributes:
 The `insights-config` configmap provides the following additional configuration attributes not available in the `support` secret:
 
 - `disableRuntimeExtractor` - when set to `true` under `dataReporting/disableRuntimeExtractor`, disables the deployment and management of all insights-runtime-extractor resources. Default value is `false`.
+- `runOnControlPlane` - when set to `true` under `dataReporting/runOnControlPlane`, the node selector and tolerations of the `insights-operator` deployment are copied onto on-demand gathering job pods, so they are scheduled on the same nodes as the operator itself (typically control plane/master nodes). Default value is `false`, meaning gathering job pods are left unconstrained and the scheduler can place them on any node.
 
 Content example of the `support` secret:
 
