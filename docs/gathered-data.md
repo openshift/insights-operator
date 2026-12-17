@@ -478,6 +478,39 @@ It also collects the name and namespace of any Ingress Controllers using the cer
 None
 
 
+## ClusterLogForwarder
+
+Collects `clusterlogforwarders.observability.openshift.io` resources.
+
+The gatherer will collect up to 20 resources from `openshift-*` namespaces
+and it will report errors if it finds a `ClusterLogForwarder` resource in a different namespace
+or if there are more than 20 `ClusterLogForwarders` in the `openshift-*` namespaces.
+
+Sensitive output fields, such as URLs, authentication credentials, and TLS configuration,
+are removed from the collected data. Receiver input TLS configuration is retained.
+
+### API Reference
+- https://github.com/openshift/cluster-logging-operator/blob/master/api/observability/v1/clusterlogforwarder_types.go
+
+### Sample data
+- [docs/insights-archive-sample/namespaces/openshift-logging/clusterlogforwarder-sample.json](./insights-archive-sample/namespaces/openshift-logging/clusterlogforwarder-sample.json)
+
+### Location in archive
+- `namespace/{namespace}/observability.openshift.io/clusterlogforwarders/{name}.json`
+
+### Config ID
+`clusterconfig/clusterlogforwarders`
+
+### Released version
+- 5.1.0
+
+### Backported versions
+None
+
+### Changes
+None
+
+
 ## ClusterNetwork
 
 Collects the cluster Network with cluster name.
@@ -1273,31 +1306,27 @@ None
 None
 
 
-## ClusterLogForwarder
+## MCPServerRegistrations
 
-Collects `clusterlogforwarders.observability.openshift.io` resources.
-
-The gatherer will collect up to 20 resources from `openshift-*` namespaces
-and it will report errors if it finds a `ClusterLogForwarder` resource in a different namespace
-or if there are more than 20 `ClusterLogForwarders` in the `openshift-*` namespaces.
-
-Sensitive output fields, such as URLs, authentication credentials, and TLS configuration,
-are removed from the collected data. Receiver input TLS configuration is retained.
+Collects MCPServerRegistration resources from the MCP Gateway
+(Red Hat Connectivity Link) across all namespaces. For each resource, the namespace, resource
+name, and the MCP protocol versions used by clients and discovered on upstream servers are
+collected.
 
 ### API Reference
-- https://github.com/openshift/cluster-logging-operator/blob/master/api/observability/v1/clusterlogforwarder_types.go
+- https://github.com/Kuadrant/mcp-gateway/blob/main/api/v1/types.go
 
 ### Sample data
-- [docs/insights-archive-sample/namespaces/openshift-logging/clusterlogforwarder-sample.json](./insights-archive-sample/namespaces/openshift-logging/clusterlogforwarder-sample.json)
+- [docs/insights-archive-sample/config/mcp.kuadrant.io/mcpserverregistrations.json](./insights-archive-sample/config/mcp.kuadrant.io/mcpserverregistrations.json)
 
 ### Location in archive
-- `namespace/{namespace}/observability.openshift.io/clusterlogforwarders/{name}.json`
+- `config/mcp.kuadrant.io/mcpserverregistrations.json`
 
 ### Config ID
-`clusterconfig/clusterlogforwarders`
+`clusterconfig/mcp_server_registrations`
 
 ### Released version
-- 5.1.0
+- 5.2
 
 ### Backported versions
 None
