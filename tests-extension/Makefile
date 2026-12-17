@@ -73,6 +73,7 @@ run-suite: build ## Build the OTE binary and run a suite against a live cluster 
 
 .PHONY: verify
 verify: tidy fmt vet verify-metadata ## Run all static verification checks (no cluster required)
+	git diff --exit-code -- go.mod go.sum vendor
 
 .PHONY: tidy
 tidy: ## Run go mod tidy, vendor and verify

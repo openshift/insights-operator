@@ -17,9 +17,18 @@ import (
 // $HOME/.kube/config, then in-cluster config).
 func NewConfig() (*rest.Config, error) {
 	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
-	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
+	cfg, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		loadingRules, &clientcmd.ConfigOverrides{},
 	).ClientConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	// This needs to be set in order to avoid client hitting rate limits
+	cfg.QPS = 50
+	cfg.Burst = 100
+
+	return cfg, nil
 }
 
 // Clients bundles the typed clientsets, and facts about the cluster under
