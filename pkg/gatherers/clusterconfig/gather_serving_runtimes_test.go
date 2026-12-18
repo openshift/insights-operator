@@ -217,7 +217,7 @@ func Test_anonymizeArgs(t *testing.T) {
 		{
 			name: "accepted false positive: tokenizer flags match the shared sensitive pattern",
 			args: []string{"--tokenizer-mode=auto"},
-			// sensitiveFieldPattern is deliberately blunt and matches "token" inside
+			// anonymize.SensitiveFieldPattern is deliberately blunt and matches "token" inside
 			// "tokenizer". Pinned here so the behavior is a decision, not a surprise.
 			expected: []string{"--tokenizer-mode=xxxx"},
 		},
