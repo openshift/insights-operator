@@ -211,6 +211,13 @@ rules:
       - get
       - list
       - watch
+  - apiGroups:
+      - maas.opendatahub.io
+    resources:
+      - maasmodelrefs
+    verbs:
+      - get
+      - list
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
